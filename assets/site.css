@@ -1,5 +1,5 @@
 /* rubigarage.com: 화면에는 창고 하나만 둡니다. 색은 assets/scene.js의 C와 맞춥니다. */
-:root{color-scheme:light;--bg:#f6f6f4;--ink:#1c1d21;--muted:#62646c;--line:#cfd0cc;--sky:#aacedc;--blue:#2f7089}
+:root{color-scheme:light;--sb:env(safe-area-inset-bottom,0px);--bg:#f6f6f4;--ink:#1c1d21;--muted:#62646c;--line:#cfd0cc;--sky:#aacedc;--blue:#2f7089}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:400 15px/1.65 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.02em;word-break:keep-all}
@@ -16,6 +16,7 @@ a{color:inherit}
 #view,#door,#ndoor{display:none}
 .js #view{display:block;position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;touch-action:manipulation}
 .js .shut #view{cursor:pointer}
+.js .shut #view,.js .shut #door,.js .shut #ndoor{touch-action:pinch-zoom}
 .js #door,.js #ndoor{display:block;position:fixed}
 .js #door[hidden],.js #ndoor[hidden]{display:none}
 html:not(.js) main{max-width:620px;margin:0 auto;padding:48px 20px}
@@ -38,7 +39,8 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 .js #goods button{outline:none;-webkit-tap-highlight-color:transparent}
 .js #goods button:focus-visible b{outline:2px solid var(--ink);outline-offset:3px}
 #door,#ndoor{-webkit-tap-highlight-color:transparent}
-@media(max-width:600px){.js #goods small{display:none}.js #goods b{font-size:14px;padding-inline:4px}}
+/* 휴대폰: 긴 제품명은 두 줄까지 아래로 */
+@media(max-width:600px),(max-height:500px){.js #goods small{display:none}.js #goods button{align-content:start}.js #goods b{font-size:14px;padding-inline:4px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.js #goods li:not(.off) b{text-shadow:0 0 2px #ecece8,0 0 2px #ecece8,0 0 3px #ecece8,0 0 4px #ecece8,0 0 5px #ecece8}}
 
 .bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:16px;padding:calc(12px + env(safe-area-inset-top,0px)) 24px 0;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;pointer-events:none}
 .in .bar,.board .bar{opacity:1;visibility:visible;transition:opacity .6s}

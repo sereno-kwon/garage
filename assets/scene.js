@@ -13,7 +13,7 @@ const door = document.getElementById('door'), card = document.getElementById('ca
 const lis = [...document.querySelectorAll('#goods li')];
 const data = JSON.parse(document.getElementById('week').textContent), items = data.items;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');   // 켜져 있으면 카메라가 다가가는 대신 부드럽게 장면만 바뀐다
-let W=0, H=0, tall=false, cam={x:0,y:0,z:0,f:1,hy:0};
+let W=0, H=0, V=0, tall=false, cam={x:0,y:0,z:0,f:1,hy:0};
 let open=0, walk=0, near=0, sel=-1, lastSel=0, hot=-1, peek=0, peekTo=0, mx=0, mxTo=0;
 let going=null, raf=0, last=0;
 let place='main', ajar=0, ajarTo=0;                // 들어간 곳: main 창고, notice 공지사항 방. ajar는 문이 살짝 열린 정도
@@ -35,7 +35,7 @@ const rect=(x1,y1,x2,y2,z,fill,stroke,lw)=>poly([[x1,y1,z],[x2,y1,z],[x2,y2,z],[
 
 /* ---------- 배치와 카메라 ---------- */
 function spots(){
-  const wide=[[0,8.4],[-3.7,8.4],[3.7,8.4],[-2.95,13.4],[2.95,13.4]], high=[[-1.4,10],[1.4,10],[-1.5,13.9],[1.5,13.9],[0,18.4]];
+  const wide=[[0,8.4],[-3.7,8.4],[3.7,8.4],[-2.95,13.4],[2.95,13.4]], high=[[-1.4,10],[1.4,10],[-1.5,14.6],[1.5,14.6],[0,20]];
   const s=(tall?high:wide).slice(0,items.length);
   for(let i=s.length;i<items.length;i++){const k=i-5;s.push([(k%3-1)*3.6,(tall?22:18)+Math.floor(k/3)*4]);}
   return s;
@@ -44,12 +44,14 @@ let pos=[];
 const noticeCam=()=>tall?{y:2.1,z:.5,f:Math.min(.9*W,.5*H),hy:.66*H}:{y:2.1,z:.5,f:Math.min(.62*W,H),hy:.42*H};
 // 게시판의 크기는 화면에 맞춰 정하고 미터로 바꿔 벽에 건다
 function boardBox(){const c=noticeCam(),s=c.f/(NR.z-c.z),bw=Math.min(tall?.91*W:.84*W,1080)/s,top=Math.max(64,.1*H),bot=c.hy+c.y*s-(tall?38:.085*H);return{x1:ncx()-bw/2,x2:ncx()+bw/2,y1:c.y-(bot-c.hy)/s,y2:c.y-(top-c.hy)/s};}
+// 세로 화면: 브라우저 주소창 때문에 화면이 짧아도 맨 앞 팔레트의 이름표와 강아지까지 들어오게 맞춘다. 먼저 위쪽 벽을 줄이고, 그래도 모자라면 전체를 줄인다
+const highCam=()=>{const y=8.4,k=y/7.2,f=Math.min(1.42*W,(V-54)/k);return{y,z:1,f,hy:clamp(V-30-k*f,24,.17*H)};};
 function camAt(){
   // 바깥
   const far=66, scale=Math.min((tall?.56*W/D.w:.84*W/B.w),.64*H/13); B.h=clamp(.66*H/scale,13,tall?32:19);
   const out={x:0,y:1.7,f:scale*far,ground:tall?.72*H:.8*H};
   // 안쪽
-  const inn=place==='notice'?noticeCam():tall?{y:8.4,z:1,f:Math.min(1.42*W,.84*H),hy:.17*H}:{y:3.7,z:.6,f:Math.min(.6*W,.92*H),hy:.36*H};
+  const inn=place==='notice'?noticeCam():tall?highCam():{y:3.7,z:.6,f:Math.min(.6*W,.92*H),hy:.36*H};
   const ref=9, t=walk, d=Math.exp(lerp(Math.log(far+ref),Math.log(ref-inn.z),t));
   const late=tall?t*t*t*t*t*t:t*t;
   const c={x:0,z:ref-d,y:lerp(out.y,inn.y,late),f:Math.exp(lerp(Math.log(out.f*(far+ref)/far),Math.log(inn.f),t)),hy:lerp(out.ground-scale*1.7,inn.hy,late)};
@@ -207,7 +209,7 @@ const walkArt=art('walk'), sitArt=art('sit');
 const WK={w:391,h:316,base:311,tall:302}, ST={w:400,h:343,base:336};
 const dog={x:-11.6,z:-1.2,to:[],mode:'sleep',dir:1,flip:1,step:0,t:0,v:1.9,face:0,band:false,puff:[],mark:null};
 const ready=im=>im.complete&&im.naturalWidth>0;
-const dogH=z=>lerp(tall?3.6:3.1,tall?1.05:1.2,smooth(clamp((z+2)/7)));           // 바깥에서는 크게, 안에서는 제품에 맞게
+const dogH=z=>lerp(tall?3.6:3.1,tall?.95:1.2,smooth(clamp((z+2)/7)));           // 바깥에서는 크게, 안에서는 제품에 맞게
 const bed=()=>[tall?-10.3:-11.7,-1.2];                                  // 문 옆 잠자리
 function dogTo(pts,v,face,done){dog.to=pts.map(p=>[p[0],p[1]]);dog.v=v;dog.face=face||0;dog.done=done||null;dog.mode='walk';dog.t=0;kick();}
 function toBed(){[dog.x,dog.z]=bed();dog.to=[];dog.puff=[];dog.dir=dog.flip=1;dog.mode='sleep';dog.t=0;}
@@ -295,18 +297,67 @@ function drawLeaves(){
   for(const l of leaves){const [q,c]=LEAF[l.k];g.save();g.translate(X(l.x,z),Y(l.y+.12,z));g.rotate(l.a);g.scale(l.s*s,l.s*s);g.fillStyle=c;g.fill(q);g.strokeStyle='#4a3a28';g.lineWidth=.8/(l.s*s);g.stroke(q);g.restore();}
   g.globalAlpha=1;
 }
-function snowCap(x1,x2,y,h,seed){ // 쌓인 눈: 위는 둥글게, 아래는 조금씩 흘러내리게
-  const n=Math.max(3,Math.round((x2-x1)/.95)),P=(x,v)=>[X(x,0),Y(v,0)],top=[],low=[];
-  for(let i=0;i<=n;i++){const e=i===0||i===n;top.push(P(lerp(x1,x2,i/n),y+(e?h*.35:h*(i%2?1.02:.66+.2*rnd(seed+i)))));}
-  const m=Math.max(4,Math.round((x2-x1)/.8)); for(let i=m;i>=0;i--)low.push(P(lerp(x1,x2,i/m),y-(i%2?h*(.16+.42*rnd(seed+60+i)):.02)));
-  const run=a=>{for(let i=1;i<a.length-1;i++)g.quadraticCurveTo(a[i][0],a[i][1],(a[i][0]+a[i+1][0])/2,(a[i][1]+a[i+1][1])/2);g.lineTo(...a[a.length-1]);};
-  g.beginPath();g.moveTo(...low[low.length-1]);g.lineTo(...top[0]);run(top);g.lineTo(...low[0]);run(low);g.closePath();g.fillStyle='#fff';g.fill();g.strokeStyle=C.ink;g.lineWidth=1.25;g.stroke();
+/* 쌓인 눈: 자리마다 칸별 높이(h)를 두고, 커서가 지나가면 깎여 덩어리로 떨어진다. 떨어진 눈은 아래 처마나 바닥에 다시 쌓인다 */
+const DX=.14, PACK=.36;                           // 칸 너비(m), 바닥에서 다져지는 비율
+let beds=[], clumps=[], snowKey='', settling=0, bonk=0;
+const snowy=()=>sky.season==='winter'||sky.weather==='snow';
+function layBeds(){
+  const d=D.w/2,a=B.w/2,mk=(x1,x2,y,H,seed)=>{const n=Math.max(4,Math.round((x2-x1)/DX)),h=[],top=[],drip=[];
+    for(let i=0;i<=n;i++){const x=i*DX,e=Math.min(1,Math.min(i,n-i)*DX/Math.min(.55,(x2-x1)*.4)),v=H*Math.sqrt(Math.max(0,e*(2-e)))*(.84+.13*Math.sin(x*2.1+seed)+.045*Math.sin(x*5.1+seed*2.7));top.push(v);h.push(v);drip.push(H*(.08+.42*Math.max(0,Math.sin(x*3.4+seed*1.9)*.7+.3*Math.sin(x*7.7+seed))));}
+    return{x1,x2,y,H,h,top,drip,n};};
+  beds=[mk(-a-.45,a+.45,()=>B.h+.3,.62,57),mk(-d-.62,d+.62,()=>D.h+.6,.78,3),mk(ndx()-.35,ndx()+ND.w+.35,()=>ND.h+.16,.46,31)];
+  if(!tall)for(const e of[-1,1])beds.push(mk(e*(d+.95)-.24,e*(d+.95)+.24,()=>1.15,.27,80+e));
+  const g0=mk(-a-3,a+3,()=>0,0,1);g0.ground=true;beds.push(g0); clumps=[];settling=0;bonk=0;
+}
+function resetSnow(force){const k=[tall,snowy()].join();if(!snowy()){beds=[];clumps=[];snowKey=k;return;}if(force||k!==snowKey){snowKey=k;layBeds();}}
+function drop(x,y,area,vx,vy,from){ // area만큼의 눈을 덩어리로
+  while(area>.004&&clumps.length<320){const q=Math.min(area,.022+.075*Math.random()),rr=Math.sqrt(q/Math.PI);clumps.push({x:x+(Math.random()-.5)*.25,y:y+Math.random()*.1,vx:vx*(.6+.6*Math.random())+(Math.random()-.5)*1.1,vy:vy+Math.random()*1.6,a:q,r:rr,from});area-=q;}
+}
+function sweep(x0,y0,x1,y1,dt){
+  if(!beds.length)return; const L=Math.hypot(x1-x0,y1-y0),n=Math.min(60,Math.max(1,Math.ceil(L/.16))),R0=tall?.85:.62,vx=clamp((x1-x0)/Math.max(dt,.012)*.16,-4.5,4.5);
+  for(let k=1;k<=n;k++){const x=lerp(x0,x1,k/n),y=lerp(y0,y1,k/n);
+    for(const b of beds){const by=b.y();if(x<b.x1-R0||x>b.x2+R0||y<by-(b.ground?.35:.5)||y>by+1.15)continue;
+      let cut=0,cx=0,cy=0;const i0=Math.max(0,Math.floor((x-R0-b.x1)/DX)),i1=Math.min(b.n,Math.ceil((x+R0-b.x1)/DX));
+      for(let i=i0;i<=i1;i++){const q=(b.x1+i*DX-x)/R0;if(q*q>1)continue;const keep=Math.max(0,y-by-(b.ground?.12:.42)+q*q*.6);if(b.h[i]>keep){const c=b.h[i]-keep;cut+=c*DX;cx+=(b.x1+i*DX)*c;cy+=c;b.h[i]=keep;}}
+      if(cut>.0005){drop(cx/cy,Math.max(y,by+.05),b.ground?cut/PACK*.8:cut,vx,b.ground?1.6:.4,b.ground?null:b);settling=1.5;}
+    }}
+  kick();
+}
+function shake(b,k){for(let i=0;i<k;i++){const q=Math.floor(Math.random()*b.n),c=Math.min(b.h[q],.3);for(let j=Math.max(0,q-2);j<=Math.min(b.n,q+2);j++)b.h[j]=Math.max(0,b.h[j]-c*.5);drop(b.x1+q*DX,b.y()+.1,c*DX*2.5,0,0,b);}settling=1.5;kick();}
+function snowStep(dt){
+  if(!beds.length)return false; const falling=sky.weather==='snow';
+  for(const c of clumps){c.vy-=15*dt;c.vx*=1-.8*dt;const py=c.y;c.x+=c.vx*dt;c.y+=c.vy*dt;
+    if(dog.mode==='sleep'&&dog.z<0&&c.vy<0&&Math.abs(c.x-dog.x)<1&&c.y<dogH(dog.z)*.95&&py>=dogH(dog.z)*.95){bonk+=c.a;if(bonk>.22){bonk=0;dog.mode='wake';dog.t=0;}} // 자는 강아지 머리 위로 떨어지면 깬다
+    for(const b of beds){if(b===c.from||c.x<b.x1||c.x>b.x2)continue;const i=Math.round((c.x-b.x1)/DX),t=b.y()+(b.h[i]||0);if(c.vy<0&&c.y<=t&&py>=t-.35){
+      const w=Math.max(1,Math.round((b.ground?.3:.16)/DX)),v=c.a*(b.ground?PACK:1)/DX;let sum=0;for(let j=-w;j<=w;j++)sum+=1-Math.abs(j)/(w+1);for(let j=-w;j<=w;j++){const m=i+j;if(m>=0&&m<=b.n)b.h[m]=Math.min(b.h[m]+v*(1-Math.abs(j)/(w+1))/sum,b.ground?1.1:Math.max(b.h[m],b.H*1.6));}c.dead=true;settling=1.2;break;}}
+    if(c.y<-3)c.dead=true;}
+  clumps=clumps.filter(c=>!c.dead);
+  if(falling)for(const b of beds)for(let i=0;i<=b.n;i++){const t=b.ground?.05:b.top[i]*1.15;if(b.h[i]<t)b.h[i]+=(t-b.h[i])*Math.min(1,dt*.05);}
+  if(settling>0){settling-=dt;for(const b of beds){const lim=(b.ground?.62:1.25)*DX;for(let p=0;p<2;p++)for(let i=0;i<b.n;i++){const q=b.h[i]-b.h[i+1];if(Math.abs(q)>lim){const m=(Math.abs(q)-lim)*.42*Math.sign(q);b.h[i]-=m;b.h[i+1]+=m;}}}}
+  return clumps.length>0||settling>0;
+}
+function drawBed(b,z){
+  const y0=b.y(),s=S(z),px=i=>X(b.x1+i*DX,z),py=v=>Y(v,z); g.lineJoin='round';g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=1.25;
+  const lo=Math.max(0,Math.floor((cam.x-W/2/s-b.x1)/DX)-3),hi=Math.min(b.n,Math.ceil((cam.x+W/2/s-b.x1)/DX)+3);
+  for(let i=lo;i<=hi;i++){if(b.h[i]<.025)continue;let e=i;while(e<hi&&b.h[e+1]>=.025)e++;
+    g.beginPath();g.moveTo(px(i-.5),py(y0));for(let k=i;k<=e;k++){const m=(b.h[k]*2+(k>i?b.h[k-1]:0)+(k<e?b.h[k+1]:0))/4;g.lineTo(px(k),py(y0+m));}g.lineTo(px(e+.5),py(y0));
+    if(!b.ground)for(let k=e;k>=i;k--)g.lineTo(px(k),py(y0-b.drip[k]*Math.min(1,b.h[k]/(b.H*.45))*Math.min(1,(k-i+1)/3,(e-k+1)/3)));
+    g.closePath();g.fill();g.stroke();i=e;}
 }
 function snowPiles(){
-  if(sky.season!=='winter'&&sky.weather!=='snow')return; const k=sky.weather==='snow'?1.25:1,d=D.w/2,a=B.w/2;
-  snowCap(-d-.62,d+.62,D.h+.6,.7*Math.min(k,1.1),3); snowCap(ndx()-.35,ndx()+ND.w+.35,ND.h+.16,.42*k,31); snowCap(-a-.45,a+.45,B.h+.3,.55*k,57);
-  if(!tall)for(const e of[-1,1])snowCap(e*(d+.95)-.24,e*(d+.95)+.24,1.15,.24*k,80+e);
+  if(!beds.length)return; const al=clamp((-cam.z-2)/7);
+  for(const b of beds)if(b.ground){if(al>0){g.globalAlpha=al;drawBed(b,-.5);g.globalAlpha=1;}}else drawBed(b,0);
+  if(al<=0)return; g.globalAlpha=al;g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=1;const s=S(-.2);g.beginPath();for(const c of clumps){const x=X(c.x,-.2),y=Y(c.y,-.2),q=Math.max(1.6,c.r*s*1.15);g.moveTo(x+q,y);g.arc(x,y,q,0,7);}g.fill();g.stroke();g.globalAlpha=1;
 }
+// 커서나 손가락이 지나간 자리: 겨울에는 눈, 가을에는 낙엽
+let brush=null;
+function brushTo(e){
+  if(cam.z>-20||going){brush=null;return;} const s=S(0),x=cam.x+(e.clientX-W/2)/s,y=cam.y-(e.clientY-cam.hy)/s,t=performance.now(),b=brush; brush={x,y,t};
+  if(!b||t-b.t>140)return; const dt=(t-b.t)/1000;
+  if(snowy())sweep(b.x,b.y,x,y,dt);
+  if(sky.season==='autumn'&&y<2.1){const v=clamp((x-b.x)/Math.max(dt,.012)*.2,-6,6);for(const l of leaves)if(!l.vx&&!l.vy&&Math.hypot(l.x-x,l.y-y)<.75){l.vx=v+(Math.random()-.5)*2;l.vy=1.8+2.6*Math.random();l.va=(Math.random()-.5)*12;kick();}}
+}
+
 function umbrella(){ // 비 오는 날 자는 강아지에게
   if(sky.weather!=='rain'||dog.mode==='walk'||dog.z>0)return; const s=S(dog.z),x=X(dog.x+(tall?.1:-.15),dog.z),y=Y(0,dog.z),R1=(tall?1.85:2.5)*s,t=y-(tall?4.5:4.1)*s;
   g.lineJoin=g.lineCap='round';g.strokeStyle=C.ink;g.lineWidth=clamp(s/14,1.2,2.5);g.beginPath();g.moveTo(x,t-R1*.62);g.lineTo(x,y);g.stroke();
@@ -332,7 +383,7 @@ function air(){ // 화면 앞을 지나는 것들
   }
   g.globalAlpha=1;
 }
-function setSky(o){Object.assign(sky,o);if(sky.season==='autumn')rake();C.air=sky.weather==='rain'?'#e4e9eb':sky.weather==='snow'?'#e6ecef':C.bg;kick();}
+function setSky(o){Object.assign(sky,o);resetSnow();if(sky.season==='autumn')rake();C.air=sky.weather==='rain'?'#e4e9eb':sky.weather==='snow'?'#e6ecef':C.bg;kick();}
 const asked=new URLSearchParams(location.search), pick1=(k,l)=>l.includes(asked.get(k))?asked.get(k):'';
 const wx0=pick1('weather',['clear','rain','snow']);
 const readCode=c=>({weather:/snow|sleet/.test(c)?'snow':/rain|thunder/.test(c)?'rain':'clear',power:/^light/.test(c)?.55:/^heavy/.test(c)?1.6:1});
@@ -371,7 +422,8 @@ function scene(){
     Object.assign(ndoor.style,{left:X(ndx()-.4,0)+'px',top:Y(ND.h+2,0)+'px',width:(ND.w+.8)*s+'px',height:(ND.h+2)*s+'px'});}
   if(place==='notice'&&walk>.9){const b=boardBox(),e=.07,x=X(b.x1+e,NR.z),y=Y(b.y2-e,NR.z);Object.assign(notes.style,{left:x+'px',top:y+'px',width:X(b.x2-e,NR.z)-x+'px',height:Y(b.y1+e,NR.z)-y+'px'});}
   if(place==='main'&&walk>.9&&near<.5)lis.forEach((li,i)=>{const [x,z]=pos[i],zf=z-PAL.d/2-.2,s=S(zf),b=li.firstElementChild,top=Y(items[i].img?2.3:1.75,z),bot=Y(0,zf);
-    li.style.transform=`translate(${X(x,zf)}px,${top}px)`;b.style.width=PAL.w*s+'px';b.style.height=(bot-top+(W>600?44:25))+'px';li.style.zIndex=100-Math.round(z);});
+    li.style.transform=`translate(${X(x,zf)}px,${top}px)`;const small=W<=600||H<=500;b.style.width=PAL.w*s+'px';b.style.height=small?'auto':bot-top+44+'px';b.style.paddingTop=small?bot-top+2+'px':'';
+    const t=b.querySelector('b').style,solo=tall&&i===4&&items.length<6;if(small&&solo){b.style.minWidth=b.style.width;b.style.width='max-content';}else b.style.minWidth='';t.maxWidth=small?(solo?.8*W:(i<2?1.85:2.25)*s)+'px':'';li.style.zIndex=100-Math.round(z);});
 }
 
 /* ---------- 움직임 ---------- */
@@ -394,7 +446,7 @@ function tick(t){
     busy=true; if(!going)settle();}
   peek=ease(peek,peekTo,7); ajar=ease(ajar,ajarTo,8); mx=ease(mx,mxTo,4); near=calm.matches?(sel>=0?1:0):ease(near,sel>=0?1:0,5.5);
   if(fade&&(fade.t+=dt)>.45)fade=null; if(fade)busy=true;
-  fxT+=dt*(calm.matches?.5:1); if(leafStep(dt)||(drifting()&&walk<.6))busy=true;
+  fxT+=dt*(calm.matches?.5:1); if(snowStep(dt))busy=true; if(leafStep(dt)||(drifting()&&walk<.6))busy=true;
   let live=false;
   {const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.puff.length)busy=true;}
   if(busy||dirty)draw(); dirty=busy; raf=0; if(busy||live)raf=requestAnimationFrame(tick);
@@ -410,7 +462,7 @@ function go(dir,now,where){
   if(now){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=place==='notice'?-1:1;dog.mode='sit';dog.t=0;}else toBed();
     open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
   if(dir<0)body.classList.remove('in','board'); else{door.hidden=ndoor.hidden=true;body.classList.remove('shut');}
-  going={dir,t:0,o:open,w:walk,calm:calm.matches};
+  going={dir,t:0,o:open,w:walk,calm:calm.matches}; if(dir>0&&place==='main'&&beds[1])shake(beds[1],6); if(dir<0)resetSnow(true);
   // 강아지: 문 옆에서 자다가 깨어나 함께 들어가고, 닫을 때는 먼저 나와 다시 잔다
   const nt=place==='notice',ex=nt?ncx():0,[hx,hz]=home(),enter=()=>dogTo([[ex,Math.min(-1,dog.z)*.4]],Math.max(2.4,Math.hypot(dog.x-ex,dog.z+.5)/(nt?1.3:1)),0,()=>dogTo([[ex,.5],[hx,hz]],Math.hypot(hx-ex,hz)/(nt?1.5:2)+.4,nt?-1:1));
   if(dir>0){if(dog.mode==='walk')enter();else{dog.mode='wake';dog.t=0;dog.done=enter;}}
@@ -425,6 +477,7 @@ function pick(i){
     const off=it.channel==='offline',a=card.querySelector('.acts a');card.classList.toggle('off',off);
     card.querySelector('.tag').hidden=card.querySelector('.shop').hidden=!off;
     a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';}
+  else if(prev>=0&&tall&&place==='main'&&body.classList.contains('in')){const [x,z]=pos[prev],m=Math.abs(x)>.5;goTo(m?0:x+1.75,z-PAL.d/2-(m?.95:.62),x>0?1:-1);} // 이름표 앞을 비켜 준다
   body.classList.toggle('near',i>=0); if(calm.matches&&(i>=0||prev>=0))snapshot();
   if(!keys){if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}
   else if(i>=0)setTimeout(()=>card.querySelector('.back').focus({preventScroll:true}),60);else if(prev>=0&&body.classList.contains('in'))setTimeout(()=>lis[prev].firstElementChild.focus({preventScroll:true}),260);
@@ -432,7 +485,7 @@ function pick(i){
 }
 let q0=2,slow=0;
 function pace(ms){if(!going&&dog.mode!=='walk'&&!(drifting()&&walk<.6)){slow=0;return;}slow=ms>42&&ms<1000?slow+1:Math.max(0,slow-1);if(slow>7&&q0>.75){q0=q0>1&&(devicePixelRatio||1)>1?1:.75;slow=0;size();}}
-function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;tall=W<H;ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();kick();}
+function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;const vv=window.visualViewport;V=(vv&&vv.scale<1.02?Math.min(H,vv.height):H)-(parseFloat(getComputedStyle(root).getPropertyValue('--sb'))||0);tall=W<H;ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();if(beds.length||snowKey)resetSnow();kick();}
 
 const mark=u=>{try{history.pushState(null,'',u);}catch(e){}};
 const enterGarage=()=>{if(going||open>0)return;focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);};
@@ -452,11 +505,17 @@ cv.addEventListener('click',e=>{if(!going&&open===0){enterGarage();return;}   //
 lis.forEach((li,i)=>{const b=li.firstElementChild;b.addEventListener('click',()=>pick(i));
   for(const n of['pointerenter','focus'])b.addEventListener(n,()=>{hot=i;kick();});for(const n of['pointerleave','blur'])b.addEventListener(n,()=>{if(hot===i)hot=-1;kick();});});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel>=0)pick(-1);else if(open===1)closeBtn.click();});
+addEventListener('pointermove',brushTo);
+addEventListener('pointerup',()=>{brush=null;});
+// 눈을 쓸다가 손을 떼는 것은 누른 것으로 치지 않는다
+let press=null;
+addEventListener('pointerdown',e=>{press={x:e.clientX,y:e.clientY};},true);
+addEventListener('click',e=>{if(press&&e.detail&&open===0&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>14){e.stopPropagation();e.preventDefault();}},true);
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!calm.matches){mxTo=e.clientX/W*2-1;kick();}});
 addEventListener('popstate',()=>{const w={'#open':'main','#notice':'notice'}[location.hash];if(!w){if(open>0)go(-1);return;}if(open>0&&place!==w)go(-1,true);if(open<1||place!==w)go(1,false,w);});
-addEventListener('resize',size);
+addEventListener('resize',size); if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.scale<1.02)size();});
 // 가만히 있으면 셔터가 한 번 살짝 들립니다
-let nudge=calm.matches?0:setTimeout(()=>{if(open===0&&!going){peekTo=.5;kick();setTimeout(()=>{if(!door.matches(':hover'))peekTo=0;kick();},520);}},2600);
+let nudge=calm.matches?0:setTimeout(()=>{if(open===0&&!going){peekTo=.5;kick();if(beds[1])shake(beds[1],3);setTimeout(()=>{if(!door.matches(':hover'))peekTo=0;kick();},520);}},2600);
 seed(); size(); cam=camAt();
 setSky({season:pick1('season',['spring','summer','autumn','winter'])||seasonNow(),weather:wx0||'clear'}); weather(); setInterval(weather,18e5);
 window.rubiSky=setSky;
