@@ -29,15 +29,16 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link id="font" media="print" onload="this.media='all'" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"></noscript>
-<link rel="stylesheet" href="assets/site.css?v=4554c3ec">
+<link rel="stylesheet" href="assets/site.css?v=cb3014e8">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://rubigarage.com/#website", "url": "https://rubigarage.com/", "name": "루비개러지", "alternateName": ["Rubi Garage", "rubi garage"], "inLanguage": "ko-KR", "publisher": {"@id": "https://rubigarage.com/#store"}}, {"@type": "OnlineStore", "@id": "https://rubigarage.com/#store", "name": "루비개러지", "alternateName": "Rubi Garage", "url": "https://rubigarage.com/", "image": "https://rubigarage.com/images/og.png", "sameAs": ["https://smartstore.naver.com/rubigarage"], "parentOrganization": {"@type": "BicycleStore", "@id": "https://rubiworkshop.com/#store", "name": "루비워크샵", "alternateName": "Rubi Workshop", "url": "https://rubiworkshop.com/", "telephone": "1551-5320", "address": {"@type": "PostalAddress", "streetAddress": "신반포로 320 루비빌딩", "addressLocality": "서초구", "addressRegion": "서울", "addressCountry": "KR"}}}]}</script>
 </head>
-<body>
+<body class="shut">
 <main>
   <h1 class="sr">루비개러지</h1>
   <p class="sr">루비개러지는 루비워크샵의 조금 다른 공간입니다. 창고의 셔터를 열면 이번 주 하이라이트 제품이 팔레트 위에 놓여 있습니다. 시즌이 지났거나 단종된 자전거 부품과 용품, 아직 더 탈 수 있는 자전거를 소개합니다.</p>
   <canvas id="view" aria-hidden="true"></canvas>
   <button type="button" id="door" aria-label="창고 셔터 열기"></button>
+  <button type="button" id="ndoor" aria-label="공지사항 게시판으로 들어가기"></button>
   <section aria-label="이번 주 하이라이트, 12월 21일부터 12월 27일까지">
     <ol id="goods">
       <li id="bicycle" class="off"><button type="button"><b>자전거</b><small>second | cycle</small><span class="sr">오프라인 전용</span></button><div class="more"><p>누군가 탔지만 아직 한참 더 탈 수 있는 자전거가 놓일 자리입니다.</p><a href="https://rubiworkshop.com/showroom">오프라인 전용, 매장 안내 보기</a></div></li>
@@ -47,6 +48,15 @@
       <li id="shoes"><button type="button"><b>슈즈</b><small>Big &amp; Small</small></button><div class="more"><p>아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.</p><a href="https://smartstore.naver.com/rubigarage">스마트스토어에서 보기</a></div></li>
     </ol>
   </section>
+  <section id="notice" aria-label="공지사항">
+    <h2>공지사항</h2>
+    <div class="papers">
+      <article><time datetime="2026-12-23">2026. 12. 23</time><h3>루비개러지 사이트를 열었습니다</h3><p>창고의 셔터를 누르면 이번 주 하이라이트 제품이 팔레트 위에 놓여 있습니다. 제품은 매주 바뀝니다.</p></article>
+      <article><time datetime="2026-12-23">2026. 12. 23</time><h3>팔레트 색으로 구분해 주세요</h3><p>나무 팔레트의 제품은 네이버 스마트스토어에서 구매하실 수 있습니다.</p><p>블루 팔레트의 제품은 오프라인 전용입니다. 루비워크샵 쇼룸에서 만나보실 수 있습니다.</p></article>
+      <article><time datetime="2026-12-23">2026. 12. 23</time><h3>쇼룸 운영시간 안내</h3><p>월~금 12:00~19:00, 토 10:00~15:30</p><p>서울시 서초구 신반포로 320 루비빌딩</p><p>문의 1551-5320</p></article>
+    </div>
+    <p class="credit">날씨 효과: <a href="https://www.met.no/en">MET Norway</a> 예보 (CC BY 4.0), 서울 반포 기준</p>
+  </section>
   <section id="card" aria-live="polite">
     <p class="tag" hidden>오프라인 전용</p><p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>
     <p class="shop" hidden><b>루비워크샵 쇼룸에서 만나보실 수 있습니다</b><span>서울시 서초구 신반포로 320 루비빌딩</span><span>월~금 12:00~19:00, 토 10:00~15:30</span><a href="tel:1551-5320">1551-5320</a></p>
@@ -55,6 +65,6 @@
   <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="https://smartstore.naver.com/rubigarage">루비개러지 스마트스토어</a></div>
 </main>
 <script type="application/json" id="week">{"week": "2026-12-21", "sample": true, "store": "https://smartstore.naver.com/rubigarage", "shop": {"name": "루비워크샵 쇼룸", "address": "서울시 서초구 신반포로 320 루비빌딩", "hours": "월~금 12:00~19:00, 토 10:00~15:30", "tel": "1551-5320", "url": "https://rubiworkshop.com/showroom"}, "items": [{"id": "bicycle", "name": "자전거", "note": "second | cycle", "channel": "offline", "desc": "누군가 탔지만 아직 한참 더 탈 수 있는 자전거가 놓일 자리입니다.", "price": "", "url": "", "draw": "bicycle", "image": "", "width": 1.9}, {"id": "wheels", "name": "휠셋", "note": "off | cycle", "channel": "online", "desc": "새로운 규격에 자리를 내준 휠셋이 놓일 자리입니다.", "price": "", "url": "", "draw": "wheels", "image": "", "width": 1.7}, {"id": "drawers", "name": "서비스 파츠", "note": "Hardware Store", "channel": "online", "desc": "볼트와 작은 서비스 파츠가 놓일 자리입니다.", "price": "", "url": "", "draw": "drawers", "image": "", "width": 1.6}, {"id": "tires", "name": "타이어", "note": "Hardware Store", "channel": "online", "desc": "한철이 지난 타이어가 놓일 자리입니다.", "price": "", "url": "", "draw": "tires", "image": "", "width": 1.5}, {"id": "shoes", "name": "슈즈", "note": "Big & Small", "channel": "online", "desc": "아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.", "price": "", "url": "", "draw": "boxes", "image": "", "width": 1.6}], "no": 52}</script>
-<script src="assets/scene.js?v=4554c3ec" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp"></script>
+<script src="assets/scene.js?v=cb3014e8" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp"></script>
 </body>
 </html>

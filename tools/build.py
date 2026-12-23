@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""data/week.json 으로 index.html, sitemap.xml 을 만듭니다."""
+"""data/week.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
 import json, datetime, pathlib, hashlib
 from html import escape as e
 R = pathlib.Path(__file__).resolve().parent.parent
@@ -21,6 +21,8 @@ ld = {"@context": "https://schema.org", "@graph": [
      "address": {"@type": "PostalAddress", "streetAddress": "신반포로 320 루비빌딩", "addressLocality": "서초구", "addressRegion": "서울", "addressCountry": "KR"}}}]}
 if not d.get('sample'):
     ld['@graph'].append({"@type": "ItemList", "name": f"{day.month}월 {day.day}일 주 하이라이트", "itemListElement": [{"@type": "ListItem", "position": n, "name": i['name'], "url": link(i)} for n, i in enumerate(d['items'], 1)]})
+notes = json.loads((R/'data/notice.json').read_text())
+papers = '\n'.join(f'''      <article><time datetime="{e(n['date'])}">{e(n['date'].replace('-', '. '))}</time><h3>{e(n['title'])}</h3>{''.join(f'<p>{e(x)}</p>' for x in n['body'])}</article>''' for n in notes)
 js = lambda o: json.dumps(o, ensure_ascii=False).replace('<', '\\u003c')
 lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''}><button type="button"><b>{e(i['name'])}</b><small>{e(i['note'])}</small>{'<span class="sr">오프라인 전용</span>' if off(i) else ''}</button><div class="more"><p>{e(i['desc'])}</p><a href="{e(link(i))}">{'오프라인 전용, 매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a></div></li>''' for i in d['items'])
 (R/'index.html').write_text(f'''<!doctype html>
@@ -57,16 +59,24 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
 <link rel="stylesheet" href="assets/site.css?v={v}">
 <script type="application/ld+json">{js(ld)}</script>
 </head>
-<body>
+<body class="shut">
 <main>
   <h1 class="sr">루비개러지</h1>
   <p class="sr">{D}</p>
   <canvas id="view" aria-hidden="true"></canvas>
   <button type="button" id="door" aria-label="창고 셔터 열기"></button>
+  <button type="button" id="ndoor" aria-label="공지사항 게시판으로 들어가기"></button>
   <section aria-label="이번 주 하이라이트, {day.month}월 {day.day}일부터 {end.month}월 {end.day}일까지">
     <ol id="goods">
 {lis}
     </ol>
+  </section>
+  <section id="notice" aria-label="공지사항">
+    <h2>공지사항</h2>
+    <div class="papers">
+{papers}
+    </div>
+    <p class="credit">날씨 효과: <a href="https://www.met.no/en">MET Norway</a> 예보 (CC BY 4.0), 서울 반포 기준</p>
   </section>
   <section id="card" aria-live="polite">
     <p class="tag" hidden>오프라인 전용</p><p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>

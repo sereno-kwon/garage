@@ -16,6 +16,10 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');   // 켜져 있으�
 let W=0, H=0, tall=false, cam={x:0,y:0,z:0,f:1,hy:0};
 let open=0, walk=0, near=0, sel=-1, lastSel=0, hot=-1, peek=0, peekTo=0, mx=0, mxTo=0;
 let going=null, raf=0, last=0;
+let place='main', ajar=0, ajarTo=0;                // 들어간 곳: main 창고, notice 공지사항 방. ajar는 문이 살짝 열린 정도
+const ndoor=document.getElementById('ndoor'), notes=document.getElementById('notice');
+const ND={w:3.6,h:4.8}, NR={z:6,h:6.4};            // 공지사항 문(강아지가 드나드는 크기)과 방
+const ndx=()=>D.w/2+(tall?.85:2.9), ncx=()=>ndx()+ND.w/2;
 
 items.forEach(it => { if (it.image) { const im = new Image(); im.onload = () => { it.img = im; kick(); }; im.src = it.image; } });
 
@@ -37,15 +41,19 @@ function spots(){
   return s;
 }
 let pos=[];
+const noticeCam=()=>tall?{y:2.1,z:.5,f:Math.min(.9*W,.5*H),hy:.66*H}:{y:2.1,z:.5,f:Math.min(.62*W,H),hy:.42*H};
+// 게시판의 크기는 화면에 맞춰 정하고 미터로 바꿔 벽에 건다
+function boardBox(){const c=noticeCam(),s=c.f/(NR.z-c.z),bw=Math.min(tall?.91*W:.84*W,1080)/s,top=Math.max(64,.1*H),bot=c.hy+c.y*s-(tall?38:.085*H);return{x1:ncx()-bw/2,x2:ncx()+bw/2,y1:c.y-(bot-c.hy)/s,y2:c.y-(top-c.hy)/s};}
 function camAt(){
   // 바깥
   const far=66, scale=Math.min((tall?.56*W/D.w:.84*W/B.w),.64*H/13); B.h=clamp(.66*H/scale,13,tall?32:19);
   const out={x:0,y:1.7,f:scale*far,ground:tall?.72*H:.8*H};
   // 안쪽
-  const inn=tall?{y:8.4,z:1,f:Math.min(1.42*W,.84*H),hy:.17*H}:{y:3.7,z:.6,f:Math.min(.6*W,.92*H),hy:.36*H};
+  const inn=place==='notice'?noticeCam():tall?{y:8.4,z:1,f:Math.min(1.42*W,.84*H),hy:.17*H}:{y:3.7,z:.6,f:Math.min(.6*W,.92*H),hy:.36*H};
   const ref=9, t=walk, d=Math.exp(lerp(Math.log(far+ref),Math.log(ref-inn.z),t));
   const late=tall?t*t*t*t*t*t:t*t;
   const c={x:0,z:ref-d,y:lerp(out.y,inn.y,late),f:Math.exp(lerp(Math.log(out.f*(far+ref)/far),Math.log(inn.f),t)),hy:lerp(out.ground-scale*1.7,inn.hy,late)};
+  if(place==='notice'){const s0=out.f*(far+ref)/far/far,k=1-t;c.x=ncx()-ncx()*s0*k*k*Math.max(.2,-c.z)/c.f;}
   if(near>0){
     const p=pos[lastSel], n=near, dist=tall?6.6:5.6, f=c.f;
     c.x=lerp(c.x,p[0]+(tall?0:Math.min(400,.4*W)/2*dist/f),n);
@@ -61,17 +69,19 @@ function facade(){
   const a=B.w/2,d=D.w/2;
   g.beginPath();
   const r=(x1,y1,x2,y2)=>{g.moveTo(X(x1,0),Y(y1,0));g.lineTo(X(x2,0),Y(y1,0));g.lineTo(X(x2,0),Y(y2,0));g.lineTo(X(x1,0),Y(y2,0));g.closePath();};
-  r(-a,0,a,B.h); r(-d,0,d,D.h);
+  r(-a,0,a,B.h); r(-d,0,d,D.h); r(ndx(),0,ndx()+ND.w,ND.h);
   g.fillStyle=C.wall; g.fill('evenodd');
   const ribs=[];
-  for(let x=-a+.8;x<a;x+=.8){ if(Math.abs(x)<d+.25){ribs.push([[x,D.h+.6,0],[x,B.h,0]]);} else ribs.push([[x,.7,0],[x,B.h,0]]); }
+  for(let x=-a+.8;x<a;x+=.8){ if(Math.abs(x)<d+.25){ribs.push([[x,D.h+.6,0],[x,B.h,0]]);} else ribs.push([[x,x>ndx()-.2&&x<ndx()+ND.w+.2?ND.h+.16:.7,0],[x,B.h,0]]); }
   lines(ribs,C.faint,1);
-  lines([[[-a,.7,0],[-d-.25,.7,0]],[[d+.25,.7,0],[a,.7,0]]],C.soft,1);
+  lines([[[-a,.7,0],[-d-.25,.7,0]],[[d+.25,.7,0],[ndx()-.16,.7,0]],[[ndx()+ND.w+.16,.7,0],[a,.7,0]]],C.soft,1);
   // 고창
   if(!tall)for(const s of[-1,1]){const x1=s<0?-a+2.4:d+2.6,x2=s<0?-d-2.6:a-2.4;rect(x1,B.h-3.6,x2,B.h-2.2,0,C.back,C.ink,1);const m=[];for(let i=1;i<6;i++){const x=lerp(x1,x2,i/6);m.push([[x,B.h-3.6,0],[x,B.h-2.2,0]]);}lines(m,C.soft,1);}
-  // 사람 문
-  const px=d+(tall?6:4.2); rect(px,0,px+1.1,2.2,0,C.bg,C.ink,1); rect(px+.2,1.3,px+.9,1.95,0,C.back,C.soft,1); lines([[[px+.9,1.05,0],[px+.72,1.05,0]]],C.ink,1.5);
-  lines([[[px+.55,2.75,0],[px+.55,2.95,0]],[[px+.3,2.75,0],[px+.8,2.75,0]]],C.ink,1.5);
+  // 공지사항 문: 문틀, 등, 벽에 쓴 글자
+  const px=ndx(),pw=ND.w,ph=ND.h; rect(px-.16,0,px,ph+.16,0,C.wall,C.ink,1);rect(px+pw,0,px+pw+.16,ph+.16,0,C.wall,C.ink,1);rect(px-.16,ph,px+pw+.16,ph+.16,0,C.wall,C.ink,1);
+  g.fillStyle=C.ink;g.textBaseline='alphabetic';
+  {const s=S(0),f=tall?Math.max(11.5,.78*s):.98*s;g.font=`700 ${f}px "Pretendard Variable",Pretendard,sans-serif`;try{g.letterSpacing=(-.03*f)+'px';}catch(e){}
+   if(tall){g.textAlign='center';g.fillText('공지사항',X(px+pw/2,0),Y(ph+.85,0));}else{g.textAlign='left';g.fillText('공지사항',X(px+pw+.7,0),Y(2.15,0));}try{g.letterSpacing='0px';}catch(e){}}
   // 윤곽, 지붕
   rect(-a,0,a,B.h,0,null,C.ink,1.25);
   rect(-a-.35,B.h,a+.35,B.h+.3,0,C.wall,C.ink,1.25);
@@ -86,7 +96,7 @@ function facade(){
   if(!tall)for(const s of[-1,1])rect(s*(d+.95)-.14,0,s*(d+.95)+.14,1.15,0,C.sky,C.ink,1);
 }
 function shutter(){
-  const lift=clamp(open*(D.h+.1)+peek,0,D.h+.1), d=D.w/2, bot=lift;
+  const lift=clamp((place==='main'?open:0)*(D.h+.1)+peek,0,D.h+.1), d=D.w/2, bot=lift;
   if(bot>=D.h)return;
   rect(-d,bot,d,D.h,0,C.sky);
   const sl=[],pitch=.36;
@@ -97,6 +107,27 @@ function shutter(){
   // 바닥에 새는 빛
   rect(-d,0,d,D.h,0,null,C.ink,1);
 }
+
+// 문짝: 왼쪽 경첩으로 안쪽으로 열린다
+const leafAngle=()=>(place==='notice'?open*1.5:0)+ajar;
+function leaf(){
+  const a=leafAngle(),x0=ndx(),q=(u,v)=>[x0+u*Math.cos(a),v,.01+u*Math.sin(a)],w=ND.w,h=ND.h,box=(u1,v1,u2,v2,f,st,lw)=>poly([q(u1,v1),q(u2,v1),q(u2,v2),q(u1,v2)],f,st,lw);
+  box(0,0,w,h,C.wall,C.ink,1.25); box(.5,2.55,w-.5,h-.5,C.sky,C.ink,1); lines([[q(w/2,2.55),q(w/2,h-.5)]],C.ink,1);
+  box(.5,.45,w-.5,1.95,null,C.soft,1); lines([[q(w-.62,2.25),q(w-.22,2.25)]],C.ink,2.5);
+}
+/* ---------- 공지사항 방 ---------- */
+function noticeRoom(){
+  const c=ncx(),w=tall?4.2:5.3,h=NR.h,d=NR.z,b=boardBox();
+  poly([[c-w,0,0],[c+w,0,0],[c+w,0,d],[c-w,0,d]],C.floor); poly([[c-w,0,0],[c-w,h,0],[c-w,h,d],[c-w,0,d]],C.bg); poly([[c+w,0,0],[c+w,h,0],[c+w,h,d],[c+w,0,d]],C.bg); poly([[c-w,h,0],[c+w,h,0],[c+w,h,d],[c-w,h,d]],C.bg);
+  rect(c-w,0,c+w,h,d,C.back,C.soft,1);
+  const j=[];for(let x=-4;x<=4;x+=1.6)if(Math.abs(x)<w)j.push([[c+x,0,0],[c+x,0,d]]);lines(j,'#dfdfda',1);
+  lines([[[c-w,0,0],[c-w,0,d]],[[c+w,0,0],[c+w,0,d]],[[c-w,h,0],[c-w,h,d]],[[c+w,h,0],[c+w,h,d]],[[c-w,.22,d],[c+w,.22,d]]],C.soft,1);
+  // 게시판과 그 위의 등
+  const m=(b.x1+b.x2)/2,l=Math.min(1.7,(b.x2-b.x1)*.3); lines([[[m-l*.7,h,d-.1],[m-l*.7,b.y2+.34,d-.1]],[[m+l*.7,h,d-.1],[m+l*.7,b.y2+.34,d-.1]]],C.soft,1); rect(m-l,b.y2+.2,m+l,b.y2+.34,d-.1,C.wall,C.ink,1); lines([[[m-l+.06,b.y2+.15,d-.1],[m+l-.06,b.y2+.15,d-.1]]],C.blue,2);
+  rect(b.x1,b.y1,b.x2,b.y2,d,C.wall,C.ink,1.5); const e=.07; rect(b.x1+e,b.y1+e,b.x2-e,b.y2-e,d,C.wood,C.ink,1);
+  footmark(); if(dog.z>0)drawDog();
+}
+function footmark(){if(!dog.mark||dog.z<=0)return;const m=dog.mark,q=m.t/.7,k=S(m.z)*(.25+.45*q);g.globalAlpha=1-q;g.strokeStyle=C.blue;g.lineWidth=2.5;g.beginPath();g.ellipse(X(m.x,m.z),Y(0,m.z),k,k*.32,0,0,7);g.stroke();g.globalAlpha=1;}
 
 /* ---------- 안쪽 ---------- */
 let racks=null;
@@ -188,7 +219,7 @@ function dogStep(dt){
     while(left>0&&dog.to.length){const [tx,tz]=dog.to[0],dx=tx-dog.x,dz=tz-dog.z,L=Math.hypot(dx,dz);
       if(Math.abs(dx)>.12)dog.dir=dx>0?1:-1;
       if(L<=left){dog.x=tx;dog.z=tz;dog.to.shift();left-=L;}else{dog.x+=dx/L*left;dog.z+=dz/L*left;left=0;}}
-    const h=dogH(dog.z),run=dog.v>3; dog.step+=dt*Math.min(run?2.5:1.6,dog.v/(h*(run?.9:.46)));
+    const h=dogH(dog.z),run=dog.v>3; dog.step+=dt*Math.min(run?3.1:1.6,dog.v/(h*(run?.9:.46)));
     if(run&&(dog.pt=(dog.pt||0)+dt)>.1){dog.pt=0;dog.puff.push({x:dog.x-dog.dir*h*.42,z:dog.z,t:0,r:h*(.05+.03*Math.random()),d:-dog.dir});}
     if(!dog.to.length){const f=dog.done;dog.done=null;if(f)f();else{dog.mode='sit';dog.t=0;if(dog.face)dog.dir=dog.face;}}
   }
@@ -220,6 +251,7 @@ function drawDog(){
 }
 // 팔레트를 피해 가는 길: 모서리들을 잇는 최단 경로
 function route(ax,az,bx,bz){
+  if(place==='notice')return[[bx,bz]];
   const hw=PAL.w/2+(tall?.1:.55),hd=PAL.d/2+.42,box=pos.map(p=>[p[0]-hw,p[1]-hd,p[0]+hw,p[1]+hd]);
   const inn=(x,z,b)=>x>b[0]+.01&&x<b[2]-.01&&z>b[1]+.01&&z<b[3]-.01;
   for(const b of box)if(inn(bx,bz,b)){const o=[[bz-b[1],bx,b[1]],[bx-b[0]+.5,b[0],bz],[b[2]-bx+.5,b[2],bz],[b[3]-bz+.8,bx,b[3]]].sort((p,q)=>p[0]-q[0])[0];bx=o[1];bz=o[2];}
@@ -229,9 +261,92 @@ function route(ax,az,bx,bz){
   for(;;){let u=-1;n.forEach((_,i)=>{if(!ok[i]&&D2[i]<1e9&&(u<0||D2[i]<D2[u]))u=i;});if(u<0||u===1)break;ok[u]=1;n.forEach((p,i)=>{if(ok[i])return;const L=Math.hypot(p[0]-n[u][0],p[1]-n[u][1]);if(D2[u]+L<D2[i]&&!cut(n[u],p)){D2[i]=D2[u]+L;pr[i]=u;}});}
   if(D2[1]>=1e9)return[[bx,bz]]; const out=[];for(let i=1;i!==0;i=pr[i])out.unshift(n[i]);return out;
 }
-const home=()=>tall?[0,8.2]:[-1.86,6.25];
+const home=()=>place==='notice'?tall?[ncx()+1.1,4.2]:[ncx()+2.95,5.2]:tall?[0,8.2]:[-1.86,6.25];
 function goTo(x,z,face){dog.band=false;dogTo(route(dog.x,dog.z,x,z),tall?3.4:4.2,face);}
 function goToItem(i){const [x,z]=pos[i];tall?goTo(x+.62,z-PAL.d/2-.62,-1):goTo(x+PAL.w/2+.85,z-.45,-1);dog.band=/b grade/i.test(items[i].note||'');}
+
+/* ---------- 계절과 날씨 ----------
+   계절은 서울 날짜로, 날씨는 서울 반포의 지금 예보(MET Norway, CC BY 4.0)로 정한다.
+   확인용: 주소 뒤에 ?season=spring|summer|autumn|winter 와 ?weather=clear|rain|snow */
+const sky={season:'summer',weather:'clear',power:1}; let fxT=0;
+const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+const seasonNow=()=>['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][new Date(Date.now()+324e5).getUTCMonth()];
+const drifting=()=>sky.season==='spring'||sky.weather!=='clear';
+const PETAL=new Path2D('M0 -7C4 -5.500 6.500 -1 4.600 3.600C3.800 5.600 2.200 6.600 1.300 6.300L0 3.800L-1.300 6.300C-2.200 6.600 -3.800 5.600 -4.600 3.600C-6.500 -1 -4 -5.500 0 -7z');
+const LEAF=[ // 은행잎, 갸름한 잎, 둥근 잎
+  [new Path2D('M0 9L.6 2C6 4 11 1 12 -4C9 -8 5 -9.500 1 -9L0 -4L-1 -9C-5 -9.500 -9 -8 -12 -4C-11 1 -6 4 -.6 2z'),'#e9bf55'],
+  [new Path2D('M0 12V7C6 5 7.500 -4 0 -12C-7.500 -4 -6 5 0 7M0 7V-7'),'#cf7a42'],
+  [new Path2D('M0 11V6C8 6 10 -3 4 -8C2 -9.500 -2 -9.500 -4 -8C-10 -3 -8 6 0 6M0 6V-5'),'#b98b45']];
+let leaves=[];
+function rake(){ // 셔터 앞 낙엽 더미
+  leaves=[]; const n=tall?120:170,w=D.w/2-.2;
+  for(let i=0;i<n;i++){const x=(rnd(i)*2-1)*w*(.6+.42*rnd(i+500)),h=.16+.95*Math.exp(-(((x-3.4)/2.5)**2))+.62*Math.exp(-(((x+4.6)/1.9)**2)),y=h*Math.sqrt(rnd(i+900));
+    leaves.push({x,y,k:i%7<3?0:i%7<5?1:2,a:rnd(i+40)*6.3,s:(tall?.036:.029)*(.8+.5*rnd(i+77)),vx:0,vy:0,va:0});}
+  leaves.sort((p,q)=>q.y-p.y);
+}
+function leafStep(dt){ // 강아지가 지나가면 흩날린다
+  if(sky.season!=='autumn')return false; let on=false;
+  for(const l of leaves){
+    if(dog.mode==='walk'&&dog.z>-2.5&&dog.z<1.5&&!l.vy&&!l.vx&&Math.abs(l.x-dog.x)<1.1){l.vy=2.5+4.5*Math.random();l.vx=(Math.random()-.35)*5*dog.dir;l.va=(Math.random()-.5)*14;}
+    if(l.vx||l.vy){on=true;l.vy-=7*dt;l.vx*=1-1.2*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.a+=l.va*dt;if(l.y<=.05&&l.vy<0){l.y=.05*Math.random();l.vx=l.vy=l.va=0;}}
+  } return on;
+}
+function drawLeaves(){
+  const z=-.7,s=S(z),al=clamp((-cam.z-2)/7); if(al<=0)return; g.globalAlpha=al; g.lineJoin='round';
+  for(const l of leaves){const [q,c]=LEAF[l.k];g.save();g.translate(X(l.x,z),Y(l.y+.12,z));g.rotate(l.a);g.scale(l.s*s,l.s*s);g.fillStyle=c;g.fill(q);g.strokeStyle='#4a3a28';g.lineWidth=.8/(l.s*s);g.stroke(q);g.restore();}
+  g.globalAlpha=1;
+}
+function snowCap(x1,x2,y,h,seed){ // 쌓인 눈: 위는 둥글게, 아래는 조금씩 흘러내리게
+  const n=Math.max(3,Math.round((x2-x1)/.95)),P=(x,v)=>[X(x,0),Y(v,0)],top=[],low=[];
+  for(let i=0;i<=n;i++){const e=i===0||i===n;top.push(P(lerp(x1,x2,i/n),y+(e?h*.35:h*(i%2?1.02:.66+.2*rnd(seed+i)))));}
+  const m=Math.max(4,Math.round((x2-x1)/.8)); for(let i=m;i>=0;i--)low.push(P(lerp(x1,x2,i/m),y-(i%2?h*(.16+.42*rnd(seed+60+i)):.02)));
+  const run=a=>{for(let i=1;i<a.length-1;i++)g.quadraticCurveTo(a[i][0],a[i][1],(a[i][0]+a[i+1][0])/2,(a[i][1]+a[i+1][1])/2);g.lineTo(...a[a.length-1]);};
+  g.beginPath();g.moveTo(...low[low.length-1]);g.lineTo(...top[0]);run(top);g.lineTo(...low[0]);run(low);g.closePath();g.fillStyle='#fff';g.fill();g.strokeStyle=C.ink;g.lineWidth=1.25;g.stroke();
+}
+function snowPiles(){
+  if(sky.season!=='winter'&&sky.weather!=='snow')return; const k=sky.weather==='snow'?1.25:1,d=D.w/2,a=B.w/2;
+  snowCap(-d-.62,d+.62,D.h+.6,.7*Math.min(k,1.1),3); snowCap(ndx()-.35,ndx()+ND.w+.35,ND.h+.16,.42*k,31); snowCap(-a-.45,a+.45,B.h+.3,.55*k,57);
+  if(!tall)for(const e of[-1,1])snowCap(e*(d+.95)-.24,e*(d+.95)+.24,1.15,.24*k,80+e);
+}
+function umbrella(){ // 비 오는 날 자는 강아지에게
+  if(sky.weather!=='rain'||dog.mode==='walk'||dog.z>0)return; const s=S(dog.z),x=X(dog.x+(tall?.1:-.15),dog.z),y=Y(0,dog.z),R1=(tall?1.85:2.5)*s,t=y-(tall?4.5:4.1)*s;
+  g.lineJoin=g.lineCap='round';g.strokeStyle=C.ink;g.lineWidth=clamp(s/14,1.2,2.5);g.beginPath();g.moveTo(x,t-R1*.62);g.lineTo(x,y);g.stroke();
+  g.beginPath();g.moveTo(x-R1,t);g.bezierCurveTo(x-R1*.9,t-R1*.75,x+R1*.9,t-R1*.75,x+R1,t);for(let i=3;i>=0;i--){const u=x-R1+R1*2*(i/4),v=u+R1*.5;g.quadraticCurveTo((u+v)/2,t-R1*.16,u,t);}g.closePath();g.fillStyle=C.sky;g.fill();g.lineWidth=1.25;g.stroke();
+  g.beginPath();for(const q of[-.5,0,.5]){g.moveTo(x,t-R1*.555);g.quadraticCurveTo(x+R1*q*.8,t-R1*.45,x+R1*q,t);}g.lineWidth=.9;g.stroke();
+}
+function air(){ // 화면 앞을 지나는 것들
+  const al=1-smooth(clamp(walk*1.7)); if(al<=0)return; const few=calm.matches?.5:1,gy=Y(0,0);
+  if(sky.season==='spring'){
+    const n=Math.round(clamp(W*H/17000,26,90)*few);
+    for(let i=0;i<n;i++){const v=.045+.05*rnd(i+9),p=(rnd(i)+fxT*v)%1,sz=(.7+.8*rnd(i+3))*(tall?.9:1.1),x=((rnd(i+20)*1.3-.15+p*.16)*W+Math.sin(fxT*(.7+rnd(i))+i)*26),y=p*(gy+14)-10,q=fxT*(1+rnd(i+6)*1.5)+i;
+      g.save();g.translate(x,y);g.rotate(q*.7);g.scale(sz,sz*(.45+.55*Math.abs(Math.cos(q))));g.globalAlpha=al*clamp((1-p)*14);g.fillStyle='#f9d3dc';g.fill(PETAL);g.strokeStyle='#d68aa0';g.lineWidth=.8;g.stroke(PETAL);g.restore();}
+    for(let i=0;i<(tall?26:64);i++){const x=rnd(i+300)*W,y=gy+3+rnd(i+340)**2*(H-gy)*.5;g.save();g.translate(x,y);g.rotate(rnd(i+380)*6);g.scale(.95,.5);g.globalAlpha=al;g.fillStyle='#f9d3dc';g.fill(PETAL);g.strokeStyle='#d68aa0';g.lineWidth=.8;g.stroke(PETAL);g.restore();}
+  }
+  if(sky.weather==='rain'){
+    const n=Math.round(clamp(W/8,60,220)*sky.power*few); g.lineCap='round';g.strokeStyle='#6f98aa';
+    for(const L of[0,1]){g.beginPath();for(let i=L;i<n;i+=2){const v=1.25+.7*rnd(i+5),p=(rnd(i)+fxT*v)%1,l=L?24:15,x=(rnd(i+70)*1.15-.02)*W-p*H*.1,y=p*(gy+30+rnd(i+31)*(H-gy)*.7)-l;g.moveTo(x,y);g.lineTo(x-l*.1,y+l);}g.lineWidth=L?1.5:1;g.globalAlpha=al*(L?.75:.5);g.stroke();}
+    g.lineWidth=1;for(let i=0;i<n*.4;i++){const q=(rnd(i+800)+fxT*1.7)%1,c=Math.floor(rnd(i+800)+fxT*1.7),x=rnd(i*7+c*13)*W,y=gy+5+rnd(i*3+c*5)*(H-gy)*.72;g.globalAlpha=al*(1-q)*.8;g.beginPath();g.ellipse(x,y,2+8*q,(2+8*q)*.3,0,0,7);g.stroke();}
+  }
+  if(sky.weather==='snow'){
+    const n=Math.round(clamp(W*H/6500,60,240)*sky.power*few); g.fillStyle='#fff';g.strokeStyle='#86a3b1';g.lineWidth=1;
+    for(let i=0;i<n;i++){const v=.05+.07*rnd(i+5),p=(rnd(i)+fxT*v)%1,rr=(1.7+3.3*rnd(i+8)**2)*(tall?.9:1.1),x=(rnd(i+50)*1.1-.05)*W+Math.sin(fxT*(.5+rnd(i+2))+i)*18,y=p*(gy+rnd(i+31)*(H-gy)*.6+10)-8;g.globalAlpha=al*clamp((1-p)*12);g.beginPath();g.arc(x,y,rr,0,7);g.fill();g.stroke();}
+  }
+  g.globalAlpha=1;
+}
+function setSky(o){Object.assign(sky,o);if(sky.season==='autumn')rake();C.air=sky.weather==='rain'?'#e4e9eb':sky.weather==='snow'?'#e6ecef':C.bg;kick();}
+const asked=new URLSearchParams(location.search), pick1=(k,l)=>l.includes(asked.get(k))?asked.get(k):'';
+const wx0=pick1('weather',['clear','rain','snow']);
+const readCode=c=>({weather:/snow|sleet/.test(c)?'snow':/rain|thunder/.test(c)?'rain':'clear',power:/^light/.test(c)?.55:/^heavy/.test(c)?1.6:1});
+function weather(){
+  if(wx0)return; const KEY='rubi-weather',now=Date.now(); let box=null; try{box=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+  const use=b=>{if(!b||!b.list)return;let c='';for(const [t,k] of b.list)if(t<=now)c=k;if(c)setSky(readCode(c));};
+  if(box&&now-box.at<108e5&&now>=box.at){use(box);return;}
+  if(!window.fetch)return;
+  fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=37.50&lon=127.01').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+    const list=j.properties.timeseries.slice(0,14).filter(e=>e.data.next_1_hours).map(e=>[Date.parse(e.time),e.data.next_1_hours.summary.symbol_code]); box={at:now,list};
+    try{localStorage.setItem(KEY,JSON.stringify(box));}catch(e){} use(box);
+  }).catch(()=>use(box));
+}
 
 /* ---------- 그리기 ---------- */
 function draw(){
@@ -239,25 +354,24 @@ function draw(){
   if(fade){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=clamp(1-fade.t/.45);g.drawImage(old,0,0,cv.width,cv.height);g.restore();}
 }
 function scene(){
-  g.fillStyle=C.bg; g.fillRect(0,0,W,H); g.lineJoin='round';
-  const outside=cam.z<-.35;
-  if(open>0||peek>.001||!outside){
-    g.save();
-    if(outside){g.beginPath();g.rect(X(-D.w/2,0),Y(D.h,0),D.w*S(0),D.h*S(0));g.clip();}
-    room();
-    if(dog.mark&&dog.z>0){const m=dog.mark,q=m.t/.7,k=S(m.z)*(.25+.45*q);g.globalAlpha=1-q;g.strokeStyle=C.blue;g.lineWidth=2.5;g.beginPath();g.ellipse(X(m.x,m.z),Y(0,m.z),k,k*.32,0,0,7);g.stroke();g.globalAlpha=1;}
+  const outside=cam.z<-.35; g.fillStyle=outside&&C.air||C.bg; g.fillRect(0,0,W,H); g.lineJoin='round';
+  const  hole=(x,w,h,f)=>{g.save();if(outside){g.beginPath();g.rect(X(x,0),Y(h,0),w*S(0),h*S(0));g.clip();}f();g.restore();};
+  if(outside?(place==='main'&&open>0)||peek>.001:place==='main')hole(-D.w/2,D.w,D.h,()=>{
+    room(); if(place==='main')footmark();
     const q=pos.map((p,i)=>[p[1],()=>{g.globalAlpha=i===lastSel?1:1-.9*near;pallet(i);g.globalAlpha=1;}]);
-    if(dog.z>0)q.push([dog.z,drawDog]); q.sort((a,b)=>b[0]-a[0]).forEach(o=>o[1]());
-    g.restore();
-  }
+    if(dog.z>0&&place==='main')q.push([dog.z,drawDog]); q.sort((a,b)=>b[0]-a[0]).forEach(o=>o[1]());
+  });
+  if(outside||place==='notice')hole(ndx(),ND.w,ND.h,()=>{if(leafAngle()>.001||!outside)noticeRoom();if(outside)leaf();});
   if(outside){
     facade(); shutter();
     const y=Y(0,0); g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.strokeStyle=C.ink; g.lineWidth=1.25; g.stroke();
-    if(dog.z<=0)drawDog();
+    snowPiles(); if(sky.season==='autumn')drawLeaves(); umbrella(); if(dog.z<=0)drawDog(); air();
   }
   // HTML 위치 맞춤
-  if(!door.hidden){const s=S(0);Object.assign(door.style,{left:X(-D.w/2,0)+'px',top:Y(D.h,0)+'px',width:D.w*s+'px',height:D.h*s+'px'});}
-  if(walk>.9&&near<.5)lis.forEach((li,i)=>{const [x,z]=pos[i],zf=z-PAL.d/2-.2,s=S(zf),b=li.firstElementChild,top=Y(items[i].img?2.3:1.75,z),bot=Y(0,zf);
+  if(!door.hidden){const s=S(0);Object.assign(door.style,{left:X(-D.w/2,0)+'px',top:Y(D.h,0)+'px',width:D.w*s+'px',height:D.h*s+'px'});
+    Object.assign(ndoor.style,tall?{left:X(ndx()-.5,0)+'px',top:Y(ND.h+2,0)+'px',width:(ND.w+1)*s+'px',height:(ND.h+2)*s+'px'}:{left:X(ndx()-.2,0)+'px',top:Y(ND.h+.2,0)+'px',width:(ND.w+5.2)*s+'px',height:(ND.h+.2)*s+'px'});}
+  if(place==='notice'&&walk>.9){const b=boardBox(),e=.07,x=X(b.x1+e,NR.z),y=Y(b.y2-e,NR.z);Object.assign(notes.style,{left:x+'px',top:y+'px',width:X(b.x2-e,NR.z)-x+'px',height:Y(b.y1+e,NR.z)-y+'px'});}
+  if(place==='main'&&walk>.9&&near<.5)lis.forEach((li,i)=>{const [x,z]=pos[i],zf=z-PAL.d/2-.2,s=S(zf),b=li.firstElementChild,top=Y(items[i].img?2.3:1.75,z),bot=Y(0,zf);
     li.style.transform=`translate(${X(x,zf)}px,${top}px)`;b.style.width=PAL.w*s+'px';b.style.height=(bot-top+(W>600?44:25))+'px';li.style.zIndex=100-Math.round(z);});
 }
 
@@ -271,34 +385,38 @@ function tick(t){
   const ease=(v,to,k)=>{const n=v+(to-v)*(1-Math.exp(-k*dt));if(Math.abs(to-n)<.0008)return to;busy=true;return n;};
   if(going){going.t+=dt;const q=going.t;
     if(going.calm){
-      if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/1.9)));if(q>=2.3){snapshot();open=walk=1;[dog.x,dog.z]=home();dog.to=[];dog.done=null;dog.puff=[];dog.mode='sit';dog.t=0;dog.dir=1;going=null;}}
+      if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/1.9)));if(q>=2.3){snapshot();open=walk=1;[dog.x,dog.z]=home();dog.to=[];dog.done=null;dog.puff=[];dog.mode='sit';dog.t=0;dog.dir=place==='notice'?-1:1;going=null;}}
       else{open=1-smooth(clamp((q-.7)/1.8));if(q>=2.5)going=null;}
+    }else if(place==='notice'){
+      if(going.dir>0){open=Math.max(going.o,smooth(clamp((q-.15)/1.2)));walk=Math.max(going.w,smooth(clamp((q-1.5)/2.7)));if(q>=4.2)going=null;}
+      else{walk=Math.min(going.w,1-smooth(clamp(q/2.2)));open=Math.min(going.o,1-smooth(clamp((q-2)/1)));if(q>=3)going=null;}
     }else if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/2.6)));walk=Math.max(going.w,smooth(clamp((q-1.25)/2.9)));if(q>=4.15)going=null;}
     else{walk=Math.min(going.w,1-smooth(clamp(q/2.3)));open=Math.min(going.o,1-smooth(clamp((q-1.5)/2)));if(q>=3.5)going=null;}
     busy=true; if(!going)settle();}
-  peek=ease(peek,peekTo,7); mx=ease(mx,mxTo,4); near=calm.matches?(sel>=0?1:0):ease(near,sel>=0?1:0,5.5);
+  peek=ease(peek,peekTo,7); ajar=ease(ajar,ajarTo,8); mx=ease(mx,mxTo,4); near=calm.matches?(sel>=0?1:0):ease(near,sel>=0?1:0,5.5);
   if(fade&&(fade.t+=dt)>.45)fade=null; if(fade)busy=true;
+  fxT+=dt*(calm.matches?.5:1); if(leafStep(dt)||(drifting()&&walk<.6))busy=true;
   let live=false;
   {const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.puff.length)busy=true;}
   if(busy||dirty)draw(); dirty=busy; raf=0; if(busy||live)raf=requestAnimationFrame(tick);
 }
-function settle(){const inside=open===1;body.classList.toggle('in',inside);door.hidden=inside;if(inside&&focusIn){lis[0].firstElementChild.focus({preventScroll:true});focusIn=false;}if(!inside&&focusOut){door.focus({preventScroll:true});focusOut=false;}}
+function settle(){const inside=open===1;const nt=place==='notice';body.classList.toggle('in',inside&&!nt);body.classList.toggle('board',inside&&nt);body.classList.toggle('shut',open===0);door.hidden=ndoor.hidden=inside;if(inside&&focusIn){(nt?closeBtn:lis[0].firstElementChild).focus({preventScroll:true});focusIn=false;}if(!inside&&focusOut){(nt?ndoor:door).focus({preventScroll:true});focusOut=false;}}
 let focusIn=false,focusOut=false;
 // 초점 이동은 키보드로 쓰는 중일 때만. 마우스, 터치에서는 테두리가 보이지 않게 한다
 let keys=false;
 addEventListener('pointerdown',()=>{keys=false;},true);
 addEventListener('keydown',e=>{if(['Tab','Enter',' '].includes(e.key))keys=true;},true);
-function go(dir,now){
-  peekTo=0; clearTimeout(nudge); pick(-1);
-  if(now){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=1;dog.mode='sit';dog.t=0;}else toBed();
+function go(dir,now,where){
+  peekTo=ajarTo=0; if(dir>0){place=where||'main';closeBtn.textContent=place==='notice'?'밖으로 나가기':'셔터 내리기';} clearTimeout(nudge); pick(-1);
+  if(now){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=place==='notice'?-1:1;dog.mode='sit';dog.t=0;}else toBed();
     open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
-  if(dir<0)body.classList.remove('in'); else door.hidden=true;
+  if(dir<0)body.classList.remove('in','board'); else{door.hidden=ndoor.hidden=true;body.classList.remove('shut');}
   going={dir,t:0,o:open,w:walk,calm:calm.matches};
   // 강아지: 문 옆에서 자다가 깨어나 함께 들어가고, 닫을 때는 먼저 나와 다시 잔다
-  const [hx,hz]=home(),enter=()=>dogTo([[0,Math.min(-1,dog.z)*.4]],Math.max(2.4,Math.hypot(dog.x,dog.z+.5)/1.0),0,()=>dogTo([[0,.5],[hx,hz]],Math.hypot(hx,hz)/2.0+.4,1));
+  const nt=place==='notice',ex=nt?ncx():0,[hx,hz]=home(),enter=()=>dogTo([[ex,Math.min(-1,dog.z)*.4]],Math.max(2.4,Math.hypot(dog.x-ex,dog.z+.5)/(nt?1.3:1)),0,()=>dogTo([[ex,.5],[hx,hz]],Math.hypot(hx-ex,hz)/(nt?1.5:2)+.4,nt?-1:1));
   if(dir>0){if(dog.mode==='walk')enter();else{dog.mode='wake';dog.t=0;dog.done=enter;}}
-  else if(going.calm){snapshot();walk=0;open=1;near=0;dog.x=0;dog.z=-1.2;dog.puff=[];dogTo([bed()],6.5,1);}
-  else dogTo([...route(dog.x,dog.z,0,1.2),[0,-1.2]],Math.max(4,(Math.hypot(dog.x,dog.z)+2)/1.55),0,()=>dogTo([bed()],6.5,1));
+  else if(going.calm){snapshot();walk=0;open=1;near=0;dog.x=ex;dog.z=-1.2;dog.puff=[];dogTo([bed()],6.5,1);}
+  else dogTo([...route(dog.x,dog.z,ex,1.2),[ex,-1.2]],Math.max(4,(Math.hypot(dog.x-ex,dog.z)+2)/1.5),0,()=>dogTo([bed()],nt?11:6.5,1));
   kick();
 }
 function pick(i){
@@ -314,29 +432,38 @@ function pick(i){
   kick();
 }
 let q0=2,slow=0;
-function pace(ms){if(!going&&dog.mode!=='walk'){slow=0;return;}slow=ms>42&&ms<1000?slow+1:Math.max(0,slow-1);if(slow>7&&q0>.75){q0=q0>1&&(devicePixelRatio||1)>1?1:.75;slow=0;size();}}
-function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;tall=W<H;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();kick();}
+function pace(ms){if(!going&&dog.mode!=='walk'&&!(drifting()&&walk<.6)){slow=0;return;}slow=ms>42&&ms<1000?slow+1:Math.max(0,slow-1);if(slow>7&&q0>.75){q0=q0>1&&(devicePixelRatio||1)>1?1:.75;slow=0;size();}}
+function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;tall=W<H;ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();kick();}
 
 const mark=u=>{try{history.pushState(null,'',u);}catch(e){}};
-door.addEventListener('click',()=>{focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);});
+const enterGarage=()=>{if(going||open>0)return;focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);};
+const enterNotice=()=>{if(going||open>0)return;focusIn=keys;if(location.hash!=='#notice')mark('#notice');go(1,false,'notice');};
+door.addEventListener('click',enterGarage); ndoor.addEventListener('click',enterNotice);
+ndoor.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){ajarTo=.3;kick();}});
+ndoor.addEventListener('pointerleave',()=>{ajarTo=0;kick();});
 door.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){peekTo=.55;kick();}});
 door.addEventListener('pointerleave',()=>{peekTo=0;kick();});
 closeBtn.addEventListener('click',()=>{focusOut=keys;mark(location.pathname+location.search);go(-1);});
 card.querySelector('.back').addEventListener('click',()=>pick(-1));
 // 바닥을 누르면 강아지가 그 자리로
-cv.addEventListener('click',e=>{if(open<1||going)return;const s=Math.max(8,(e.clientY-cam.hy)/cam.y),z=clamp(cam.z+cam.f/s,2,R.d-6),k=S(z),x=clamp(cam.x+(e.clientX-W/2)/k,-9.6,9.6);goTo(x,z);const q=dog.to.length?dog.to[dog.to.length-1]:[x,z];dog.mark={x:q[0],z:q[1],t:0};kick();});
+cv.addEventListener('click',e=>{if(!going&&open===0){enterGarage();return;}   // 닫혀 있을 때는 벽, 강아지 어디를 눌러도 열린다
+  if(open<1||going)return;
+  if(place==='notice'){const s=Math.max(8,(e.clientY-cam.hy)/cam.y),z=clamp(cam.z+cam.f/s,3.2,tall?4.3:5.4),w=tall?1.6:4.2,x=clamp(cam.x+(e.clientX-W/2)/S(z),ncx()-w,ncx()+w);goTo(x,z);dog.mark={x,z,t:0};kick();return;}
+  const s=Math.max(8,(e.clientY-cam.hy)/cam.y),z=clamp(cam.z+cam.f/s,2,R.d-6),k=S(z),x=clamp(cam.x+(e.clientX-W/2)/k,-9.6,9.6);goTo(x,z);const q=dog.to.length?dog.to[dog.to.length-1]:[x,z];dog.mark={x:q[0],z:q[1],t:0};kick();});
 lis.forEach((li,i)=>{const b=li.firstElementChild;b.addEventListener('click',()=>pick(i));
   for(const n of['pointerenter','focus'])b.addEventListener(n,()=>{hot=i;kick();});for(const n of['pointerleave','blur'])b.addEventListener(n,()=>{if(hot===i)hot=-1;kick();});});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel>=0)pick(-1);else if(open===1)closeBtn.click();});
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!calm.matches){mxTo=e.clientX/W*2-1;kick();}});
-addEventListener('popstate',()=>go(location.hash==='#open'?1:-1));
+addEventListener('popstate',()=>{const w={'#open':'main','#notice':'notice'}[location.hash];if(!w){if(open>0)go(-1);return;}if(open>0&&place!==w)go(-1,true);if(open<1||place!==w)go(1,false,w);});
 addEventListener('resize',size);
 // 가만히 있으면 셔터가 한 번 살짝 들립니다
 let nudge=calm.matches?0:setTimeout(()=>{if(open===0&&!going){peekTo=.5;kick();setTimeout(()=>{if(!door.matches(':hover'))peekTo=0;kick();},520);}},2600);
 seed(); size(); cam=camAt();
+setSky({season:pick1('season',['spring','summer','autumn','winter'])||seasonNow(),weather:wx0||'clear'}); weather(); setInterval(weather,18e5);
+window.rubiSky=setSky;
 toBed();
-if(location.hash==='#open')go(1,true);
-const fonts=()=>{if(!document.fonts||!document.fonts.load)return;['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"'].forEach(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 z').then(kick,()=>{}));};
+if(location.hash==='#open')go(1,true); if(location.hash==='#notice')go(1,true,'notice');
+const fonts=()=>{if(!document.fonts||!document.fonts.load)return;['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"','700 20px "Pretendard Variable"'].forEach(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 공지사항 z').then(kick,()=>{}));};
 fonts(); const css=document.getElementById('font'); if(css)css.addEventListener('load',fonts);
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',kick);
 window.rubiReady=true; root.className='js';
