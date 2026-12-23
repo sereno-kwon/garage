@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""data/week.json, data/deals.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
+"""data/week.json, data/deals.json, data/game.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
 import json, datetime, pathlib, hashlib
 from html import escape as e
 R = pathlib.Path(__file__).resolve().parent.parent
 d = json.loads((R/'data/week.json').read_text())
 day = datetime.date.fromisoformat(d['week']); d['no'] = day.isocalendar()[1]
 end = day + datetime.timedelta(days=6)
-v = hashlib.md5(b''.join((R/'assets'/f).read_bytes() for f in ('site.css', 'scene.js'))).hexdigest()[:8]
+v = hashlib.md5(b''.join((R/'assets'/f).read_bytes() for f in ('site.css', 'scene.js', 'game.js'))).hexdigest()[:8]
 S = d['shop']
 off = lambda i: i.get('channel') == 'offline'
 link = lambda i: S['url'] if off(i) else i['url'] or d['store']
@@ -18,6 +18,7 @@ for i in deal['items']:
     else:
         assert 0 < i['now'] < i['was'], f"{i['name']}: 판매가가 정가보다 낮아야 합니다"
         i.update(pct=int((i['was']-i['now'])*100/i['was']), before=won(i['was']), price=won(i['now'])); i['rate'] = f"{i['pct']}%"
+d['game'] = json.loads((R/'data/game.json').read_text()); d['game']['steps'].sort(key=lambda s: s['coins'])
 deal['items'].sort(key=lambda i: -i.get('pct', 0)); d['deals'] = deal['items']
 sale = '' if deal['sample'] else '''  <section class="sale" aria-label="할인 상자 상품">
     <h2>할인 상자</h2>
@@ -85,6 +86,7 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
     </ol>
   </section>
   <button type="button" id="deal">할인 상자 열기</button>
+  <button type="button" id="mystery" aria-label="물음표 상자, 코인 달리기 게임 시작"></button>
 {sale}  <section id="notice" aria-label="공지사항">
     <h2 aria-label="공지사항">notice</h2>
     <div class="papers">
@@ -100,7 +102,7 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
   <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="{e(d['store'])}">루비개러지 스마트스토어</a></div>
 </main>
 <script type="application/json" id="week">{js(d)}</script>
-<script src="assets/scene.js?v={v}" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp"></script>
+<script src="assets/scene.js?v={v}" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp" data-game="assets/game.js?v={v}"></script>
 </body>
 </html>
 ''')

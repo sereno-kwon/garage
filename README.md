@@ -25,6 +25,18 @@ https://rubigarage.com 화면에는 창고 하나만 있습니다. 누르면 셔
   - `name`, `note`, `desc`, `channel`, `url`, `image`, `width`는 `week.json`과 같습니다. `draw`는 `wheels`, `shoe`, `tires`, `helmet`, `bottle`, `saddle`도 쓸 수 있습니다
 - 고친 뒤 `python3 tools/build.py`를 실행합니다. 스마트스토어 가격이 바뀌면 여기도 함께 고쳐야 합니다
 
+## 물음표 상자와 코인 달리기
+
+뒷벽 가운데 물음표 상자를 누르면 강아지가 뛰어들고 게임이 시작됩니다. 강아지는 저절로 달리고, 화면을 누르거나 스페이스바를 누르면 뜁니다. 길게 누르면 더 높이 뜁니다. 콘에 부딪히면 코인 5개를 잃고, 타이어를 밟으면 높이 튀고, 파란 상자를 위에서 밟으면 코인 3개가 나옵니다. 큰 코인은 5개입니다.
+
+- `data/game.json`
+  - `seconds`: 제한시간
+  - `steps`: 코인 `coins`개부터 `percent`% 할인. 개수와 단계는 자유롭게 바꿉니다
+  - `code`, `url`: 그 단계의 쿠폰 번호와 쿠폰 받는 주소. 결과 화면에 보입니다
+  - `sample`: `true`이면 결과 화면에 "할인을 받는 방법은 준비하고 있습니다"만 나옵니다
+- 사이트에 서버가 없어서 쿠폰 번호는 페이지 코드에 그대로 들어갑니다. 게임을 하지 않고도 찾아낼 수 있으니, 공개되어도 괜찮은 할인율과 수량으로 만드세요
+- 난이도 기준(자동으로 8판씩): 가만히 있으면 평균 3개, 아무 때나 누르면 17개, 장애물을 잘 피하면 87개
+
 ## 공지사항
 
 오른쪽 작은 문을 누르면 들어가는 게시판입니다. `data/notice.json`에 최신 글을 맨 위에 추가하고 빌드합니다. (`date`, `title`, `body`는 문단 목록)
@@ -39,6 +51,7 @@ https://rubigarage.com 화면에는 창고 하나만 있습니다. 누르면 셔
 ## 구조
 
 - `index.html`, `sitemap.xml` 빌드 결과물(직접 고치지 않음)
+- `assets/game.js` 코인 달리기(물음표 상자를 누를 때만 불러옴)
 - `assets/scene.js` 창고, 셔터, 카메라 / `assets/site.css` 글자와 버튼
 - `assets/dog-walk.webp`, `assets/dog-sit.webp` 강아지. 루비개러지 릴스의 원화 프레임을 떼어 만든 것. 셔터가 내려가 있으면 문 옆에서 자고, 열면 함께 들어갑니다. 바닥이나 제품을 누르면 그 자리로 갑니다. 강아지를 누르면 "BOW WOW", 한 번 더 누르면 "I am DoDo" 말풍선이 뜹니다(글자 모양은 Bangers, The Bangers Project Authors, SIL Open Font License 1.1). `note`가 `B grade`인 제품 옆에 앉으면 반창고를 붙입니다
 - `https://rubigarage.com/#notice` 은 공지사항 게시판으로 바로 들어갑니다
