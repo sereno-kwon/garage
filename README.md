@@ -40,7 +40,7 @@ https://rubigarage.com 화면에는 창고 하나만 있습니다. 누르면 셔
 
 - `index.html`, `sitemap.xml` 빌드 결과물(직접 고치지 않음)
 - `assets/scene.js` 창고, 셔터, 카메라 / `assets/site.css` 글자와 버튼
-- `assets/dog-walk.webp`, `assets/dog-sit.webp` 강아지. 루비개러지 릴스의 원화 프레임을 떼어 만든 것. 셔터가 내려가 있으면 문 옆에서 자고, 열면 함께 들어갑니다. 바닥이나 제품을 누르면 그 자리로 갑니다. 강아지를 누르면 "BOW WOW" 말풍선이 뜹니다(글자 모양은 Luckiest Guy, Astigmatic, Apache License 2.0). `note`가 `B grade`인 제품 옆에 앉으면 반창고를 붙입니다
+- `assets/dog-walk.webp`, `assets/dog-sit.webp` 강아지. 루비개러지 릴스의 원화 프레임을 떼어 만든 것. 셔터가 내려가 있으면 문 옆에서 자고, 열면 함께 들어갑니다. 바닥이나 제품을 누르면 그 자리로 갑니다. 강아지를 누르면 "BOW WOW" 말풍선이 뜹니다(글자 모양은 Bangers, The Bangers Project Authors, SIL Open Font License 1.1). `note`가 `B grade`인 제품 옆에 앉으면 반창고를 붙입니다
 - `https://rubigarage.com/#notice` 은 공지사항 게시판으로 바로 들어갑니다
 - `https://rubigarage.com/#open` 은 셔터가 열린 상태로 시작합니다
 - 자바스크립트가 꺼져 있으면 제품 목록이 글로 보입니다
