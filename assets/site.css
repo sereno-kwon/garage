@@ -14,14 +14,14 @@ a{color:inherit}
 /* 자바스크립트가 켜지면 장면으로, 꺼져 있으면 아래 목록이 그대로 읽힙니다 */
 .js,.js body{height:100%;overflow:hidden;overscroll-behavior:none}
 #view,#door{display:none}
-.js #view{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation}
+.js #view{display:block;position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;touch-action:manipulation}
 .js #door{display:block;position:fixed}
 .js #door[hidden]{display:none}
 html:not(.js) main{max-width:620px;margin:0 auto;padding:48px 20px}
 html:not(.js) #goods li{padding:20px 0;border-top:1px solid var(--line)}
 html:not(.js) .bar,html:not(.js) #card{display:none}
 
-.js #goods{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.js #goods{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
 .js .in #goods{opacity:1;visibility:visible;transition:opacity .6s}
 .js .in.near #goods{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .js #goods li{position:absolute;left:0;top:0}
@@ -60,4 +60,3 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 #card .acts a:hover{background:var(--blue)}
 #card .acts button:hover{text-decoration:underline;text-underline-offset:5px}
 @media(max-aspect-ratio:1/1){#card{left:0;right:0;width:auto;top:auto;bottom:0;display:block;padding:20px 24px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-left:0;border-top:1px solid var(--ink)}#card h2{font-size:27px;margin-bottom:8px}#card .tag{margin-bottom:10px}#card .shop{margin-top:12px;padding-top:10px}#card .acts{margin-top:14px}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}

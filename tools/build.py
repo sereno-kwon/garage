@@ -28,7 +28,7 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
 <head>
 <meta charset="utf-8">
 <!-- tools/build.py 가 data/week.json 으로 만드는 파일입니다. 직접 고치지 마세요. -->
-<script>document.documentElement.className='js'</script>
+<script>document.documentElement.className='js';(function(){{function f(){{if(!window.rubiReady)document.documentElement.className=''}}window.addEventListener('error',f);window.addEventListener('load',function(){{setTimeout(f,3000)}})}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{T}</title>
 <meta name="description" content="{D}">
@@ -52,7 +52,8 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
 <meta name="twitter:image" content="{U}images/og.png">
 <link rel="preload" as="image" href="assets/dog-sit.webp">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link id="font" media="print" onload="this.media='all'" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"></noscript>
 <link rel="stylesheet" href="assets/site.css?v={v}">
 <script type="application/ld+json">{js(ld)}</script>
 </head>

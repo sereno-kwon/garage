@@ -12,7 +12,7 @@ const cv = document.getElementById('view'), g = cv.getContext('2d');
 const door = document.getElementById('door'), card = document.getElementById('card'), closeBtn = document.getElementById('close');
 const lis = [...document.querySelectorAll('#goods li')];
 const data = JSON.parse(document.getElementById('week').textContent), items = data.items;
-const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');   // 켜져 있으면 카메라가 다가가는 대신 부드럽게 장면만 바뀐다
 let W=0, H=0, tall=false, cam={x:0,y:0,z:0,f:1,hy:0};
 let open=0, walk=0, near=0, sel=-1, lastSel=0, hot=-1, peek=0, peekTo=0, mx=0, mxTo=0;
 let going=null, raf=0, last=0;
@@ -230,12 +230,15 @@ function route(ax,az,bx,bz){
   if(D2[1]>=1e9)return[[bx,bz]]; const out=[];for(let i=1;i!==0;i=pr[i])out.unshift(n[i]);return out;
 }
 const home=()=>tall?[0,8.2]:[-1.86,6.25];
-function goTo(x,z,face){dog.band=false;dogTo(route(dog.x,dog.z,x,z),tall?3.4:4.2,face);if(calm.matches){const e=dog.to.pop();dog.x=e[0];dog.z=e[1];dog.to=[];dog.mode='sit';if(face)dog.dir=face;}}
+function goTo(x,z,face){dog.band=false;dogTo(route(dog.x,dog.z,x,z),tall?3.4:4.2,face);}
 function goToItem(i){const [x,z]=pos[i];tall?goTo(x+.62,z-PAL.d/2-.62,-1):goTo(x+PAL.w/2+.85,z-.45,-1);dog.band=/b grade/i.test(items[i].note||'');}
 
 /* ---------- 그리기 ---------- */
 function draw(){
-  cam=camAt();
+  cam=camAt(); scene();
+  if(fade){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=clamp(1-fade.t/.45);g.drawImage(old,0,0,cv.width,cv.height);g.restore();}
+}
+function scene(){
   g.fillStyle=C.bg; g.fillRect(0,0,W,H); g.lineJoin='round';
   const outside=cam.z<-.35;
   if(open>0||peek>.001||!outside){
@@ -259,19 +262,24 @@ function draw(){
 }
 
 /* ---------- 움직임 ---------- */
+let fade=null;const old=document.createElement('canvas');
+function snapshot(){old.width=cv.width;old.height=cv.height;if(cv.width)old.getContext('2d').drawImage(cv,0,0);fade={t:0};}
 let dirty=true;
 function kick(){dirty=true;if(!raf){last=performance.now();raf=requestAnimationFrame(tick);}}
 function tick(t){
-  const dt=Math.max(0,Math.min(.05,(t-last)/1000)); last=t; let busy=false;
+  const dt=Math.max(0,Math.min(.12,(t-last)/1000)); pace(t-last); last=t; let busy=false;
   const ease=(v,to,k)=>{const n=v+(to-v)*(1-Math.exp(-k*dt));if(Math.abs(to-n)<.0008)return to;busy=true;return n;};
   if(going){going.t+=dt;const q=going.t;
-    if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/2.6)));walk=Math.max(going.w,smooth(clamp((q-1.25)/2.9)));if(q>=4.15)going=null;}
+    if(going.calm){
+      if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/1.9)));if(q>=2.3){snapshot();open=walk=1;[dog.x,dog.z]=home();dog.to=[];dog.done=null;dog.puff=[];dog.mode='sit';dog.t=0;dog.dir=1;going=null;}}
+      else{open=1-smooth(clamp((q-.7)/1.8));if(q>=2.5)going=null;}
+    }else if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/2.6)));walk=Math.max(going.w,smooth(clamp((q-1.25)/2.9)));if(q>=4.15)going=null;}
     else{walk=Math.min(going.w,1-smooth(clamp(q/2.3)));open=Math.min(going.o,1-smooth(clamp((q-1.5)/2)));if(q>=3.5)going=null;}
     busy=true; if(!going)settle();}
-  peek=ease(peek,peekTo,7); mx=ease(mx,mxTo,4); near=ease(near,sel>=0?1:0,5.5);
+  peek=ease(peek,peekTo,7); mx=ease(mx,mxTo,4); near=calm.matches?(sel>=0?1:0):ease(near,sel>=0?1:0,5.5);
+  if(fade&&(fade.t+=dt)>.45)fade=null; if(fade)busy=true;
   let live=false;
-  if(!calm.matches){const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.puff.length)busy=true;}
-  else dog.flip=dog.dir;
+  {const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.puff.length)busy=true;}
   if(busy||dirty)draw(); dirty=busy; raf=0; if(busy||live)raf=requestAnimationFrame(tick);
 }
 function settle(){const inside=open===1;body.classList.toggle('in',inside);door.hidden=inside;if(inside&&focusIn){lis[0].firstElementChild.focus({preventScroll:true});focusIn=false;}if(!inside&&focusOut){door.focus({preventScroll:true});focusOut=false;}}
@@ -282,13 +290,14 @@ addEventListener('pointerdown',()=>{keys=false;},true);
 addEventListener('keydown',e=>{if(['Tab','Enter',' '].includes(e.key))keys=true;},true);
 function go(dir,now){
   peekTo=0; clearTimeout(nudge); pick(-1);
-  if(now||calm.matches){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=1;dog.mode='sit';dog.t=0;}else toBed();
+  if(now){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=1;dog.mode='sit';dog.t=0;}else toBed();
     open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
   if(dir<0)body.classList.remove('in'); else door.hidden=true;
-  going={dir,t:0,o:open,w:walk};
+  going={dir,t:0,o:open,w:walk,calm:calm.matches};
   // 강아지: 문 옆에서 자다가 깨어나 함께 들어가고, 닫을 때는 먼저 나와 다시 잔다
   const [hx,hz]=home(),enter=()=>dogTo([[0,Math.min(-1,dog.z)*.4]],Math.max(2.4,Math.hypot(dog.x,dog.z+.5)/1.0),0,()=>dogTo([[0,.5],[hx,hz]],Math.hypot(hx,hz)/2.0+.4,1));
   if(dir>0){if(dog.mode==='walk')enter();else{dog.mode='wake';dog.t=0;dog.done=enter;}}
+  else if(going.calm){snapshot();walk=0;open=1;near=0;dog.x=0;dog.z=-1.2;dog.puff=[];dogTo([bed()],6.5,1);}
   else dogTo([...route(dog.x,dog.z,0,1.2),[0,-1.2]],Math.max(4,(Math.hypot(dog.x,dog.z)+2)/1.55),0,()=>dogTo([bed()],6.5,1));
   kick();
 }
@@ -299,12 +308,14 @@ function pick(i){
     const off=it.channel==='offline',a=card.querySelector('.acts a');card.classList.toggle('off',off);
     card.querySelector('.tag').hidden=card.querySelector('.shop').hidden=!off;
     a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';}
-  body.classList.toggle('near',i>=0); if(calm.matches)near=i>=0?1:0;
+  body.classList.toggle('near',i>=0); if(calm.matches&&(i>=0||prev>=0))snapshot();
   if(!keys){if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}
   else if(i>=0)setTimeout(()=>card.querySelector('.back').focus({preventScroll:true}),60);else if(prev>=0&&body.classList.contains('in'))setTimeout(()=>lis[prev].firstElementChild.focus({preventScroll:true}),260);
   kick();
 }
-function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;tall=W<H;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();kick();}
+let q0=2,slow=0;
+function pace(ms){if(!going&&dog.mode!=='walk'){slow=0;return;}slow=ms>42&&ms<1000?slow+1:Math.max(0,slow-1);if(slow>7&&q0>.75){q0=q0>1&&(devicePixelRatio||1)>1?1:.75;slow=0;size();}}
+function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;tall=W<H;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();kick();}
 
 const mark=u=>{try{history.pushState(null,'',u);}catch(e){}};
 door.addEventListener('click',()=>{focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);});
@@ -317,7 +328,7 @@ cv.addEventListener('click',e=>{if(open<1||going)return;const s=Math.max(8,(e.cl
 lis.forEach((li,i)=>{const b=li.firstElementChild;b.addEventListener('click',()=>pick(i));
   for(const n of['pointerenter','focus'])b.addEventListener(n,()=>{hot=i;kick();});for(const n of['pointerleave','blur'])b.addEventListener(n,()=>{if(hot===i)hot=-1;kick();});});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel>=0)pick(-1);else if(open===1)closeBtn.click();});
-addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mxTo=e.clientX/W*2-1;kick();}});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!calm.matches){mxTo=e.clientX/W*2-1;kick();}});
 addEventListener('popstate',()=>go(location.hash==='#open'?1:-1));
 addEventListener('resize',size);
 // 가만히 있으면 셔터가 한 번 살짝 들립니다
@@ -325,5 +336,8 @@ let nudge=calm.matches?0:setTimeout(()=>{if(open===0&&!going){peekTo=.5;kick();s
 seed(); size(); cam=camAt();
 toBed();
 if(location.hash==='#open')go(1,true);
-document.fonts&&Promise.all(['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"'].map(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 z'))).then(kick,()=>{});
+const fonts=()=>{if(!document.fonts||!document.fonts.load)return;['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"'].forEach(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 z').then(kick,()=>{}));};
+fonts(); const css=document.getElementById('font'); if(css)css.addEventListener('load',fonts);
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',kick);
+window.rubiReady=true; root.className='js';
 })();
