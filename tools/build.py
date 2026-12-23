@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""data/week.json 으로 index.html, sitemap.xml 을 만듭니다."""
+import json, datetime, pathlib, hashlib
+from html import escape as e
+R = pathlib.Path(__file__).resolve().parent.parent
+d = json.loads((R/'data/week.json').read_text())
+day = datetime.date.fromisoformat(d['week']); d['no'] = day.isocalendar()[1]
+end = day + datetime.timedelta(days=6)
+v = hashlib.md5(b''.join((R/'assets'/f).read_bytes() for f in ('site.css', 'scene.js'))).hexdigest()[:8]
+names = ', '.join(i['name'] for i in d['items'])
+T = '루비개러지 | Rubi Garage'
+D = '루비개러지는 루비워크샵의 조금 다른 공간입니다. 창고의 셔터를 열면 이번 주 하이라이트 제품이 팔레트 위에 놓여 있습니다. 시즌이 지났거나 단종된 자전거 부품과 용품, 아직 더 탈 수 있는 자전거를 소개합니다.'
+U = 'https://rubigarage.com/'
+ld = {"@context": "https://schema.org", "@graph": [
+  {"@type": "WebSite", "@id": U+"#website", "url": U, "name": "루비개러지", "alternateName": ["Rubi Garage", "rubi garage"], "inLanguage": "ko-KR", "publisher": {"@id": U+"#store"}},
+  {"@type": "OnlineStore", "@id": U+"#store", "name": "루비개러지", "alternateName": "Rubi Garage", "url": U, "image": U+"images/og.png", "sameAs": [d['store']],
+   "parentOrganization": {"@type": "BicycleStore", "@id": "https://rubiworkshop.com/#store", "name": "루비워크샵", "alternateName": "Rubi Workshop", "url": "https://rubiworkshop.com/", "telephone": "1551-5320",
+     "address": {"@type": "PostalAddress", "streetAddress": "신반포로 320 루비빌딩", "addressLocality": "서초구", "addressRegion": "서울", "addressCountry": "KR"}}}]}
+if not d.get('sample'):
+    ld['@graph'].append({"@type": "ItemList", "name": f"{day.month}월 {day.day}일 주 하이라이트", "itemListElement": [{"@type": "ListItem", "position": n, "name": i['name'], "url": i['url'] or d['store']} for n, i in enumerate(d['items'], 1)]})
+js = lambda o: json.dumps(o, ensure_ascii=False).replace('<', '\\u003c')
+lis = '\n'.join(f'''      <li id="{e(i['id'])}"><button type="button"><b>{e(i['name'])}</b><small>{e(i['note'])}</small></button><div class="more"><p>{e(i['desc'])}</p><a href="{e(i['url'] or d['store'])}">스마트스토어에서 보기</a></div></li>''' for i in d['items'])
+(R/'index.html').write_text(f'''<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- tools/build.py 가 data/week.json 으로 만드는 파일입니다. 직접 고치지 마세요. -->
+<script>document.documentElement.className='js'</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{T}</title>
+<meta name="description" content="{D}">
+<link rel="canonical" href="{U}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f6f6f4">
+<!-- 네이버 서치어드바이저, 구글 서치 콘솔 소유 확인 메타 태그는 tools/build.py 의 이 자리에 붙여 넣습니다 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="루비개러지">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="{U}">
+<meta property="og:title" content="{T}">
+<meta property="og:description" content="셔터를 열면 이번 주 하이라이트 제품이 놓여 있습니다.">
+<meta property="og:image" content="{U}images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="연한 블루 셔터가 내려진 큰 창고, rubi garage 간판">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{T}">
+<meta name="twitter:description" content="셔터를 열면 이번 주 하이라이트 제품이 놓여 있습니다.">
+<meta name="twitter:image" content="{U}images/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="assets/site.css?v={v}">
+<script type="application/ld+json">{js(ld)}</script>
+</head>
+<body>
+<main>
+  <h1 class="sr">루비개러지</h1>
+  <p class="sr">{D}</p>
+  <canvas id="view" aria-hidden="true"></canvas>
+  <button type="button" id="door" aria-label="창고 셔터 열기"></button>
+  <section aria-label="이번 주 하이라이트, {day.month}월 {day.day}일부터 {end.month}월 {end.day}일까지">
+    <ol id="goods">
+{lis}
+    </ol>
+  </section>
+  <section id="card" aria-live="polite">
+    <p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>
+    <div class="acts"><a href="{e(d['store'])}">스마트스토어에서 보기</a><button type="button" class="back">창고로 돌아가기</button></div>
+  </section>
+  <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="{e(d['store'])}">루비개러지 스마트스토어</a></div>
+</main>
+<script type="application/json" id="week">{js(d)}</script>
+<script src="assets/scene.js?v={v}"></script>
+</body>
+</html>
+''')
+(R/'sitemap.xml').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{U}</loc><lastmod>{max(day, datetime.date.today())}</lastmod><changefreq>weekly</changefreq></url>
+</urlset>
+''')
+print('Week', d['no'], names)
