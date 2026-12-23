@@ -33,6 +33,10 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 /* 오프라인 전용: 팔레트와 같은 블루 */
 .js #goods .off b{background:var(--blue);color:#fff}
 .js #goods .off button:hover b,.js #goods .off button:focus-visible b{background:var(--ink)}
+/* 키보드 초점은 버튼 전체가 아니라 이름표에만 */
+.js #goods button{outline:none;-webkit-tap-highlight-color:transparent}
+.js #goods button:focus-visible b{outline:2px solid var(--ink);outline-offset:3px}
+#door{-webkit-tap-highlight-color:transparent}
 @media(max-width:600px){.js #goods small{display:none}.js #goods b{font-size:14px;padding-inline:4px}}
 
 .bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:16px;padding:calc(12px + env(safe-area-inset-top,0px)) 24px 0;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;pointer-events:none}

@@ -276,6 +276,10 @@ function tick(t){
 }
 function settle(){const inside=open===1;body.classList.toggle('in',inside);door.hidden=inside;if(inside&&focusIn){lis[0].firstElementChild.focus({preventScroll:true});focusIn=false;}if(!inside&&focusOut){door.focus({preventScroll:true});focusOut=false;}}
 let focusIn=false,focusOut=false;
+// 초점 이동은 키보드로 쓰는 중일 때만. 마우스, 터치에서는 테두리가 보이지 않게 한다
+let keys=false;
+addEventListener('pointerdown',()=>{keys=false;},true);
+addEventListener('keydown',e=>{if(['Tab','Enter',' '].includes(e.key))keys=true;},true);
 function go(dir,now){
   peekTo=0; clearTimeout(nudge); pick(-1);
   if(now||calm.matches){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=1;dog.mode='sit';dog.t=0;}else toBed();
@@ -296,16 +300,17 @@ function pick(i){
     card.querySelector('.tag').hidden=card.querySelector('.shop').hidden=!off;
     a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';}
   body.classList.toggle('near',i>=0); if(calm.matches)near=i>=0?1:0;
-  if(i>=0)setTimeout(()=>card.querySelector('.back').focus({preventScroll:true}),60);else if(prev>=0&&body.classList.contains('in'))setTimeout(()=>lis[prev].firstElementChild.focus({preventScroll:true}),260);
+  if(!keys){if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}
+  else if(i>=0)setTimeout(()=>card.querySelector('.back').focus({preventScroll:true}),60);else if(prev>=0&&body.classList.contains('in'))setTimeout(()=>lis[prev].firstElementChild.focus({preventScroll:true}),260);
   kick();
 }
 function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;tall=W<H;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();kick();}
 
 const mark=u=>{try{history.pushState(null,'',u);}catch(e){}};
-door.addEventListener('click',e=>{focusIn=e.detail===0;if(location.hash!=='#open')mark('#open');go(1);});
+door.addEventListener('click',()=>{focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);});
 door.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){peekTo=.55;kick();}});
 door.addEventListener('pointerleave',()=>{peekTo=0;kick();});
-closeBtn.addEventListener('click',e=>{focusOut=e.detail===0;mark(location.pathname+location.search);go(-1);});
+closeBtn.addEventListener('click',()=>{focusOut=keys;mark(location.pathname+location.search);go(-1);});
 card.querySelector('.back').addEventListener('click',()=>pick(-1));
 // 바닥을 누르면 강아지가 그 자리로
 cv.addEventListener('click',e=>{if(open<1||going)return;const s=Math.max(8,(e.clientY-cam.hy)/cam.y),z=clamp(cam.z+cam.f/s,2,R.d-6),k=S(z),x=clamp(cam.x+(e.clientX-W/2)/k,-9.6,9.6);goTo(x,z);const q=dog.to.length?dog.to[dog.to.length-1]:[x,z];dog.mark={x:q[0],z:q[1],t:0};kick();});
