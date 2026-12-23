@@ -47,12 +47,19 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 .bar>*{pointer-events:auto;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;text-decoration:none;background:var(--bg);padding:0 12px}
 .bar>*:hover{text-decoration:underline;text-underline-offset:5px}
 .near .bar{opacity:0;visibility:hidden}
+/* 랙의 할인 상자는 화면에서 바로 누른다. 이 버튼은 키보드와 화면 낭독기용으로, 초점이 가면 보인다 */
+#deal,.js .sale{display:none}
+.js .in #deal{display:block;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:14px;font-weight:600;background:var(--ink);color:#fff;opacity:0;pointer-events:none}
+.js .in #deal:focus-visible{opacity:1;pointer-events:auto}
+.js .in.near #deal{visibility:hidden}
+html:not(.js) .sale{max-width:620px;margin:0 auto;padding:0 20px 48px}
 
 #card{position:fixed;right:0;top:0;bottom:0;width:min(400px,40vw);padding:32px 40px;display:flex;flex-direction:column;justify-content:center;background:var(--bg);border-left:1px solid var(--ink);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .near #card{opacity:1;visibility:visible;transition:opacity .45s .25s}
 #card .n{font-size:14px;color:var(--muted)}
 #card h2{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.045em;margin:4px 0 14px}
 #card .price{font-size:18px;font-weight:600;margin-top:14px}
+#card .price s{font-size:15px;font-weight:400;color:var(--muted);margin-right:4px}
 #card .tag{align-self:flex-start;display:inline-block;background:var(--ink);color:#fff;font-size:14px;font-weight:600;line-height:1;padding:8px 10px;margin-bottom:16px}
 #card .shop{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 #card .shop b{display:block;font-size:15px;font-weight:600;color:var(--ink)}

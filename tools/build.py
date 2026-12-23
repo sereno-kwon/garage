@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""data/week.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
+"""data/week.json, data/deals.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
 import json, datetime, pathlib, hashlib
 from html import escape as e
 R = pathlib.Path(__file__).resolve().parent.parent
@@ -10,6 +10,19 @@ v = hashlib.md5(b''.join((R/'assets'/f).read_bytes() for f in ('site.css', 'scen
 S = d['shop']
 off = lambda i: i.get('channel') == 'offline'
 link = lambda i: S['url'] if off(i) else i['url'] or d['store']
+# 할인 상자: 할인율은 정가(was)와 판매가(now)로 계산한다
+deal = json.loads((R/'data/deals.json').read_text()); won = lambda n: f'{n:,}원'
+for i in deal['items']:
+    if deal['sample']:
+        i.update(rate='00%', before='000,000원', price='000,000원')
+    else:
+        assert 0 < i['now'] < i['was'], f"{i['name']}: 판매가가 정가보다 낮아야 합니다"
+        i.update(pct=int((i['was']-i['now'])*100/i['was']), before=won(i['was']), price=won(i['now'])); i['rate'] = f"{i['pct']}%"
+deal['items'].sort(key=lambda i: -i.get('pct', 0)); d['deals'] = deal['items']
+sale = '' if deal['sample'] else '''  <section class="sale" aria-label="할인 상자 상품">
+    <h2>할인 상자</h2>
+    <ul>
+''' + '\n'.join(f'''      <li><b>{e(i['name'])}</b> {i['rate']} 할인 <s>{i['before']}</s> {i['price']} <a href="{e(link(i))}">{'매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a></li>''' for i in deal['items']) + '\n    </ul>\n  </section>\n'
 names = ', '.join(i['name'] for i in d['items'])
 T = '루비개러지 | Rubi Garage'
 D = '루비개러지는 루비워크샵의 조금 다른 공간입니다. 창고의 셔터를 열면 이번 주 하이라이트 제품이 팔레트 위에 놓여 있습니다. 시즌이 지났거나 단종된 자전거 부품과 용품, 아직 더 탈 수 있는 자전거를 소개합니다.'
@@ -71,7 +84,8 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
 {lis}
     </ol>
   </section>
-  <section id="notice" aria-label="공지사항">
+  <button type="button" id="deal">할인 상자 열기</button>
+{sale}  <section id="notice" aria-label="공지사항">
     <h2 aria-label="공지사항">notice</h2>
     <div class="papers">
 {papers}
