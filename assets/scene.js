@@ -493,9 +493,14 @@ const DX=.14, PACK=.36;                           // 칸 너비(m), 바닥에서
 let beds=[], clumps=[], snowKey='', settling=0, bonk=0;
 const snowy=()=>sky.season==='winter'||sky.weather==='snow';
 function layBeds(){
-  const d=D.w/2,a=B.w/2,mk=(x1,x2,y,H,seed)=>{const n=Math.max(4,Math.round((x2-x1)/DX)),h=[],top=[],drip=[];
-    for(let i=0;i<=n;i++){const x=i*DX,e=Math.min(1,Math.min(i,n-i)*DX/Math.min(.55,(x2-x1)*.4)),v=H*Math.sqrt(Math.max(0,e*(2-e)))*(.84+.13*Math.sin(x*2.1+seed)+.045*Math.sin(x*5.1+seed*2.7));top.push(v);h.push(v);drip.push(H*(.08+.42*Math.max(0,Math.sin(x*3.4+seed*1.9)*.7+.3*Math.sin(x*7.7+seed))));}
-    return{x1,x2,y,H,h,top,drip,n};};
+  const d=D.w/2,a=B.w/2,mk=(x1,x2,y,H,seed)=>{const n=Math.max(4,Math.round((x2-x1)/DX)),h=[],top=[];
+    for(let i=0;i<=n;i++){const x=i*DX,e=Math.min(1,Math.min(i,n-i)*DX/Math.min(.55,(x2-x1)*.4)),v=H*Math.sqrt(Math.max(0,e*(2-e)))*(.84+.13*Math.sin(x*2.1+seed)+.045*Math.sin(x*5.1+seed*2.7));top.push(v);h.push(v);}
+    // 윤곽을 만드는 둥근 눈송이: puff는 위쪽, lobe는 처마 아래로 늘어진 쪽. 자리와 크기는 고정이고 높이만 h를 따라간다
+    let q=Math.round(seed*977+13)%2147483647||7;const rn=(a,z)=>a+(z-a)*((q=q*16807%2147483647)/2147483647),w=x2-x1,puff=[],lobe=[];
+    const big=Math.min(H?H*.58:.42,w*.34),fit=(list,a,z,lo,hi,gap,f)=>{let x=a;const raw=[];while(true){const r0=rn(lo,hi);raw.push({x:x+r0,r:r0});x+=r0*gap;if(x+r0>=z)break;}const l=raw[raw.length-1],k=raw.length>1?(z-l.r-raw[0].x)/(l.x-raw[0].x):1;for(const o of raw)list.push(f({x:raw[0].x+(o.x-raw[0].x)*k,r:o.r}));};
+    fit(puff,x1,x2,big*.86,big*1.5,1.5,o=>({...o,dy:rn(-.07,.08)*(H||.5)}));
+    fit(lobe,x1+.02,x2-.02,big*.5,big*.92,1.62,o=>({...o,d:(rn(0,1)<.36?rn(.36,.54):rn(.12,.26))*(H||.5)}));
+    return{x1,x2,y,H,h,top,n,puff,lobe};};
   beds=[mk(-a-.45,a+.45,()=>B.h+.3,.62,57),mk(-d-.62,d+.62,()=>D.h+.6,.78,3),mk(ndx()-.35,ndx()+ND.w+.35,()=>ND.h+.16,.46,31)];
   if(!tall)for(const e of[-1,1])beds.push(mk(e*(d+.95)-.24,e*(d+.95)+.24,()=>1.15,.27,80+e));
   const g0=mk(-a-3,a+3,()=>0,0,1);g0.ground=true;beds.push(g0); clumps=[];settling=0;bonk=0;
@@ -527,18 +532,32 @@ function snowStep(dt){
   if(settling>0){settling-=dt;for(const b of beds){const lim=(b.ground?.62:1.25)*DX;for(let p=0;p<2;p++)for(let i=0;i<b.n;i++){const q=b.h[i]-b.h[i+1];if(Math.abs(q)>lim){const m=(Math.abs(q)-lim)*.42*Math.sign(q);b.h[i]-=m;b.h[i+1]+=m;}}}}
   return clumps.length>0||settling>0;
 }
+// 겹친 동그라미의 바깥 윤곽만 남긴다: 선을 먼저 긋고 그 위를 흰색으로 채운다
+const LWS=1.3,lump=(parts)=>{g.lineJoin='round';g.strokeStyle=C.ink;g.lineWidth=LWS*2;for(const p of parts)g.stroke(p);g.fillStyle='#fff';for(const p of parts)g.fill(p);};
+const heightAt=(b,x)=>{const i=clamp((x-b.x1)/DX,0,b.n),k=Math.floor(i),f=i-k;return b.h[k]+((b.h[k+1]||0)-b.h[k])*f;};
+const SOFT=.075,soft=(a,b)=>{const m=Math.max(a,b);return m+SOFT*Math.log(Math.exp((a-m)/SOFT)+Math.exp((b-m)/SOFT));}; // 두 높이 사이의 골을 둥글게 잇는다
 function drawBed(b,z){
-  const y0=b.y(),s=S(z),px=i=>X(b.x1+i*DX,z),py=v=>Y(v,z); g.lineJoin='round';g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=1.25;
-  const lo=Math.max(0,Math.floor((cam.x-W/2/s-b.x1)/DX)-3),hi=Math.min(b.n,Math.ceil((cam.x+W/2/s-b.x1)/DX)+3);
-  for(let i=lo;i<=hi;i++){if(b.h[i]<.025)continue;let e=i;while(e<hi&&b.h[e+1]>=.025)e++;
-    g.beginPath();g.moveTo(px(i-.5),py(y0));for(let k=i;k<=e;k++){const m=(b.h[k]*2+(k>i?b.h[k-1]:0)+(k<e?b.h[k+1]:0))/4;g.lineTo(px(k),py(y0+m));}g.lineTo(px(e+.5),py(y0));
-    if(!b.ground)for(let k=e;k>=i;k--)g.lineTo(px(k),py(y0-b.drip[k]*Math.min(1,b.h[k]/(b.H*.45))*Math.min(1,(k-i+1)/3,(e-k+1)/3)));
-    g.closePath();g.fill();g.stroke();i=e;}
+  const y0=b.y(),s=S(z),half=W/2/s+1.5,L=Math.max(b.x1,cam.x-half),R=Math.min(b.x2,cam.x+half),body=new Path2D(),full=b.H||.5;
+  const up=[],down=[]; // 지금 높이에 맞춘 동그라미들
+  for(const p of b.puff){if(p.x<L-1||p.x>R+1)continue;const h=heightAt(b,p.x);if(h<.03)continue;const r=Math.min(p.r,.05+h*.62);up.push({x:p.x,y:Math.max(b.ground?0:-r*.1,h+p.dy*clamp(h/(full*.5))-r*.86),r,v:r*.94});}
+  if(!b.ground)for(const p of b.lobe){if(p.x<L-1||p.x>R+1)continue;const q=clamp(heightAt(b,p.x)/(full*.5));if(q<.12)continue;const r=p.r*(.45+.55*q),d=p.d*q,v=Math.max(r*.8,(d+r*.5)/1.5);down.push({x:p.x,y:d-v,r,v});}
+  const edge=(list,k,x,base)=>{let m=base;for(let i=k.i;i<list.length&&list[i].x-1<x;i++){const o=list[i],t=(x-o.x)/o.r;if(x-o.x>1){if(i===k.i)k.i++;continue;}if(t*t<1)m=soft(m,o.y+o.v*Math.sqrt(1-t*t));}return m;};
+  if(!up.length)return; const st=.035,a={i:0},c={i:0},mix=[1,3,6,7,6,3,1]; let run=[];
+  const blur=k=>{const v=run.map(p=>p[k]);run.forEach((p,i)=>{let t=0;for(let n=-3;n<=3;n++)t+=mix[n+3]*v[clamp(i+n,0,v.length-1)];p[k]=t/27;});}; // 골과 꺾인 곳을 한 번 더 부드럽게
+  const caps=new Path2D(),cap=(x,m,rx,ry)=>{const q=X(x,z),w=Y(y0+m,z);caps.moveTo(q+rx*s,w);caps.ellipse(q,w,rx*s,ry*s,0,0,Math.PI*2);};
+  const close=()=>{const n=run.length;if(n>4){blur(1);blur(2);let l=0,r=n-1;
+    if(b.ground){const w=Math.min(.24,n*st/2);run.forEach((p,i)=>{const d=Math.min(i,n-1-i)*st/w;p[1]=Math.max(p[1],.13)*(d<1?Math.sqrt(d*(2-d)):1);});}
+    else{const half=i=>(run[i][1]-run[i][2])/2;while(l<n-1&&l*st<half(l))l++;while(r>0&&(n-1-r)*st<half(r))r--; // 끝은 두께만 한 반원으로 마무리
+      if(l>=r){const k=n>>1;cap(run[k][0],(run[k][1]+run[k][2])/2,n*st/2,half(k));l=r=k;}
+      else for(const k of[l,r])cap(run[k][0],(run[k][1]+run[k][2])/2,half(k)*1.04,half(k));}
+    if(r>l){for(let i=l;i<=r;i++)body[i>l?'lineTo':'moveTo'](X(run[i][0],z),Y(y0+run[i][1],z));for(let i=r;i>=l;i--)body.lineTo(X(run[i][0],z),Y(y0+run[i][2],z));body.closePath();}}run=[];};
+  for(let x=L;x<=R;x+=st){const h=heightAt(b,x);if(h<.03){close();continue;}run.push([x,edge(up,a,x,h*.6),b.ground?0:-edge(down,c,x,-.02)]);}
+  close(); lump([body,caps]);
 }
 function snowPiles(){
   if(!beds.length)return; const al=clamp((-cam.z-2)/7);
   for(const b of beds)if(b.ground){if(al>0){g.globalAlpha=al;drawBed(b,-.5);g.globalAlpha=1;}}else drawBed(b,0);
-  if(al<=0)return; g.globalAlpha=al;g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=1;const s=S(-.2);g.beginPath();for(const c of clumps){const x=X(c.x,-.2),y=Y(c.y,-.2),q=Math.max(1.6,c.r*s*1.15);g.moveTo(x+q,y);g.arc(x,y,q,0,7);}g.fill();g.stroke();g.globalAlpha=1;
+  if(al<=0)return; if(!clumps.length)return;g.globalAlpha=al;const s=S(-.2),p=new Path2D();for(const c of clumps){const x=X(c.x,-.2),y=Y(c.y,-.2),q=Math.max(2,c.r*s*1.3);p.moveTo(x+q,y);p.arc(x,y,q,0,Math.PI*2);}lump([p]);g.globalAlpha=1;
 }
 // 커서나 손가락이 지나간 자리: 겨울에는 눈, 가을에는 낙엽
 let brush=null;
