@@ -336,7 +336,7 @@ const bed=()=>[tall?-10.3:-11.7,-1.2];                                  // 문 �
 function dogTo(pts,v,face,done){dog.to=pts.map(p=>[p[0],p[1]]);dog.v=v;dog.face=face||0;dog.done=done||null;dog.mode='walk';dog.t=0;kick();}
 function toBed(){[dog.x,dog.z]=bed();dog.to=[];dog.puff=[];dog.dir=dog.flip=1;dog.mode='sleep';dog.t=0;}
 function dogStep(dt){
-  dog.t+=dt; dog.puff=dog.puff.filter(p=>(p.t+=dt)<.55); if(dog.mark&&(dog.mark.t+=dt)>.7)dog.mark=null;
+  dog.t+=dt; dog.puff=dog.puff.filter(p=>(p.t+=dt)<.55); if(dog.mark&&(dog.mark.t+=dt)>.7)dog.mark=null; if(dog.bark&&(dog.bark.t+=dt)>1.88)dog.bark=null;
   if(dog.mode==='walk'&&dog.to.length){
     let left=dog.v*dt;
     while(left>0&&dog.to.length){const [tx,tz]=dog.to[0],dx=tx-dog.x,dz=tz-dog.z,L=Math.hypot(dx,dz);
@@ -362,7 +362,7 @@ function drawDog(){
     g.drawImage(walkArt,i%5*WK.w,r*WK.h,WK.w,WK.h,x-WK.w/2*k*fx,y-WK.base*k,WK.w*k*fx,WK.h*k);
   }else{
     if(!ready(sitArt))return; const k=h/WK.tall*.88,i=dog.mode==='sleep'?12:Math.floor(dog.t*15)%12,br=dog.mode==='sleep'?1+.012*Math.sin(dog.t*2.2):1;
-    const hop=dog.mode==='wake'?Math.sin(Math.PI*clamp(dog.t/.34))*h*.16:0;
+    const bq=dog.bark?dog.bark.t:9,hop=dog.mode==='wake'?Math.sin(Math.PI*clamp(dog.t/.34))*h*.16:bq<.6?Math.sin(Math.PI*((bq/.3)%1))*h*.08:0; // 한 마디에 한 번씩 들썩
     g.save();g.translate(x,y-hop);g.scale((right?-1:1)*fx*k,k*br);
     g.drawImage(sitArt,i%5*ST.w,Math.floor(i/5)*ST.h,ST.w,ST.h,-ST.w/2,-ST.base,ST.w,ST.h);
     if(dog.band)g.drawImage(sitArt,3*ST.w,2*ST.h,ST.w,ST.h,-ST.w/2,-ST.base,ST.w,ST.h);
@@ -372,6 +372,30 @@ function drawDog(){
     g.globalAlpha=1;
   }
 }
+/* 강아지를 누르면 짖는다. 글자 모양은 Luckiest Guy(Apache 2.0)에서 세 글자만 옮긴 것이라 글꼴을 따로 받지 않는다 */
+const LG={B:['M85.3 -25Q85.3 -19.2 83.2 -15Q81 -10.7 77.5 -7.8Q73.9 -4.8 69.2 -3Q64.5 -1.1 59.5 -0.1Q54.4 1 49.3 1.3Q44.2 1.7 39.8 1.7Q35.5 1.7 30.8 1.4Q26.1 1.1 21.5 0.3Q16.9 -0.5 12.4 -1.8Q7.9 -3.1 3.9 -5.1L3.7 -95.5Q7.7 -97.1 12.1 -98.4Q16.5 -99.7 21.1 -100.6Q25.7 -101.5 30.3 -101.9Q34.8 -102.4 39.1 -102.4Q44.1 -102.4 49.2 -101.8Q54.3 -101.1 59 -99.6Q63.7 -98.2 67.8 -95.8Q71.8 -93.5 74.9 -90Q77.9 -86.6 79.7 -82Q81.4 -77.5 81.4 -71.5Q81.4 -67.6 80.3 -64.1Q79.1 -60.7 77 -57.9Q74.9 -55.2 71.9 -53.3Q68.9 -51.3 65.1 -50.4Q69.7 -49.2 73.4 -46.9Q77.2 -44.6 79.8 -41.3Q82.4 -38 83.9 -33.8Q85.3 -29.7 85.3 -25ZM49.6 -65Q49.6 -67.1 48.8 -68.5Q48 -69.9 46.7 -70.9Q45.5 -71.8 44.1 -72.2Q42.6 -72.6 41.5 -72.6Q40.1 -72.6 38.8 -72.2Q37.4 -71.8 36.2 -71.2L35.7 -55.6Q37.4 -55.6 39.7 -55.9Q42.1 -56.2 44.3 -57.1Q46.6 -58.1 48.1 -59.9Q49.6 -61.8 49.6 -65ZM39.7 -42.1Q37.6 -42.1 35.7 -41.7L35.5 -25.7Q36.5 -25.5 37.5 -25.3Q38.6 -25.1 39.5 -25.1Q41 -25.1 42.8 -25.5Q44.5 -25.8 46.1 -26.7Q47.6 -27.7 48.6 -29.3Q49.6 -30.9 49.6 -33.6Q49.6 -36.2 48.6 -37.9Q47.6 -39.6 46.1 -40.6Q44.7 -41.5 42.9 -41.8Q41.2 -42.1 39.7 -42.1Z',85.5],O:['M90.4 -49.6Q90.4 -43.2 88.9 -37.3Q87.4 -31.3 84.7 -26.1Q81.9 -20.9 77.9 -16.6Q73.9 -12.3 69 -9.2Q64 -6.1 58.2 -4.4Q52.4 -2.7 45.9 -2.7Q39.5 -2.7 33.8 -4.3Q28.1 -5.9 23.1 -8.8Q18.1 -11.7 14.1 -15.8Q10 -19.9 7.2 -25Q4.4 -30 2.8 -35.7Q1.2 -41.5 1.2 -47.8Q1.2 -53.9 2.7 -59.7Q4.1 -65.6 6.9 -70.8Q9.7 -76 13.6 -80.3Q17.6 -84.7 22.4 -87.9Q27.3 -91 33 -92.8Q38.7 -94.5 45 -94.5Q55.2 -94.5 63.6 -91.4Q72 -88.2 77.9 -82.3Q83.8 -76.5 87.1 -68.2Q90.4 -59.8 90.4 -49.6ZM59.2 -47.8Q59.2 -50.8 58.3 -53.6Q57.4 -56.5 55.8 -58.7Q54.1 -60.9 51.6 -62.3Q49.1 -63.6 45.9 -63.6Q42.6 -63.6 40 -62.4Q37.4 -61.2 35.5 -59.2Q33.6 -57.1 32.7 -54.3Q31.7 -51.5 31.7 -48.5Q31.7 -45.5 32.5 -42.6Q33.4 -39.6 35 -37.2Q36.7 -34.8 39.2 -33.4Q41.7 -31.9 45 -31.9Q48.3 -31.9 50.9 -33.2Q53.6 -34.5 55.4 -36.7Q57.2 -38.9 58.2 -41.8Q59.2 -44.7 59.2 -47.8Z',91.7],W:['M130.3 -97.5 113.8 -0.1 73.9 0.7 65.4 -49.7 56.8 -2.9 16.9 -1.5 0.4 -97.5 35.2 -100.6 42.2 -42.3 51.6 -100.6H79L90 -41.6L95.6 -100.6Z',130.5]};
+const talk=document.createElement('div'); talk.id='bark'; talk.setAttribute('aria-hidden','true'); card.before(talk);
+const cloud=(()=>{const n=12,p=Array.from({length:n},(_,i)=>{const a=Math.PI*2*i/n-Math.PI/2+.15,j=1+.04*Math.sin(i*2.7+1);return[126+102*j*Math.cos(a),84+63*j*Math.sin(a)];});return p.reduce((d,b,i)=>{const q=p[(i+1)%n],L=Math.hypot(q[0]-b[0],q[1]-b[1])*.6;return d+`A${L.toFixed(1)} ${L.toFixed(1)} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;},`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`)+'z';})();
+function word(w,cx,base,size,rot,wait){
+  const k=size/100,gap=2.5,all=[...w].reduce((n,c)=>n+LG[c][1]*k,gap*(w.length-1));let x=cx-all/2;
+  return[...w].map((c,i)=>{const [d,a]=LG[c],t=`<g transform="translate(${(x+a*k/2).toFixed(1)} ${base+[2,-3,2][i]}) rotate(${rot[i]}) scale(${k})"><g class="l" style="animation-delay:${wait+i*.045}s"><path transform="translate(${-a/2} 0)" d="${d}"/></g></g>`;x+=a*k+gap;return t;}).join('');
+}
+function bark(){
+  if(dog.mode==='sleep'){dog.mode='wake';dog.t=0;dog.done=null;}
+  dog.bark={t:0}; const w=2.6;
+  talk.innerHTML=`<svg viewBox="0 0 252 206"><g class="c" fill="#fff" stroke="${C.ink}" stroke-width="${w*1.7}" stroke-linejoin="round"><path d="M84 128Q86 172 54 202Q114 184 130 136z"/><path d="${cloud}"/><path d="M89 124L124 130L108 150L88 146z" stroke="none"/></g><g fill="${C.ink}">${word('BOW',116,79,38,[-8,3,-4],.05)}${word('WOW',133,124,38,[-3,5,8],.36)}</g></svg>`;
+  kick();
+}
+function placeBark(){ // 꼬리 끝이 강아지 입 쪽에 오게. 화면 밖으로 나가면 반대쪽에 띄운다
+  const b=dog.bark; if(!b||dog.z<cam.z+.5){if(talk.style.visibility!=='hidden')talk.style.visibility='hidden';return;}
+  const s=S(dog.z),h=dogH(dog.z)*s,x=X(dog.x,dog.z),y=Y(0,dog.z),bw=clamp(h*1.12,tall?112:134,250),k=bw/252,bh=206*k,lim=sel>=0&&!tall?W-card.offsetWidth:W;
+  let sd=dog.dir>0?1:-1; const tip=d=>x+d*h*.3,out=d=>d>0?tip(1)+198*k>lim-6:tip(-1)-198*k<6; if(out(sd)&&!out(-sd))sd=-sd;
+  const left=clamp(sd>0?tip(1)-54*k:tip(-1)-198*k,6,Math.max(6,lim-bw-6)),top=Math.max(6,y-h*.93-bh);
+  const q=b.t,pop=q<.12?lerp(.35,1.12,q/.12):q<.22?lerp(1.12,1,(q-.12)/.1):q>1.72?lerp(1,.6,clamp((q-1.72)/.16)):1;
+  talk.style.cssText=`visibility:visible;width:${bw}px;height:${bh}px;opacity:${q>1.72?clamp(1-(q-1.72)/.16):1};transform-origin:${sd>0?21:79}% 98%;transform:translate(${left}px,${top}px) scale(${calm.matches?1:pop})`;
+  talk.firstChild.classList.toggle('flip',sd<0);
+}
+const dogHit=(px,py,m)=>{const z=dog.z;if(z<cam.z+.5||open>0&&open<1&&z>0)return false;const h=dogH(z)*S(z),w=h*(dog.mode==='walk'?.48:.36)+m,y=Y(0,z);return Math.abs(px-X(dog.x,z))<w&&py<y+4+m&&py>y-h*.97-m;};
 // 팔레트를 피해 가는 길: 모서리들을 잇는 최단 경로
 function route(ax,az,bx,bz){
   if(place==='notice')return[[bx,bz]];
@@ -522,7 +546,7 @@ function weather(){
 
 /* ---------- 그리기 ---------- */
 function draw(){
-  cam=camAt(); scene();
+  cam=camAt(); scene(); placeBark();
   if(fade){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=clamp(1-fade.t/.45);g.drawImage(old,0,0,cv.width,cv.height);g.restore();}
 }
 function scene(){
@@ -571,7 +595,7 @@ function tick(t){
   if(fade&&(fade.t+=dt)>.45)fade=null; if(fade)busy=true;
   fxT+=dt*(calm.matches?.5:1); if(crateStep(dt))busy=true; if(snowStep(dt))busy=true; if(leafStep(dt)||(drifting()&&walk<.6))busy=true;
   let live=false;
-  {const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.puff.length)busy=true;}
+  {const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.bark||dog.puff.length)busy=true;}
   if(busy||dirty)draw(); dirty=busy; raf=0; if(busy||live)raf=requestAnimationFrame(tick);
 }
 function settle(){const inside=open===1;if(open===0){for(const d of drops)d.c.out=false;drops=[];aimDrop=null;opened=false;hintIn=2.2;rv++;}const nt=place==='notice';body.classList.toggle('in',inside&&!nt);body.classList.toggle('board',inside&&nt);body.classList.toggle('shut',open===0);door.hidden=ndoor.hidden=inside;if(inside&&focusIn){(nt?closeBtn:lis[0].firstElementChild).focus({preventScroll:true});focusIn=false;}if(!inside&&focusOut){(nt?ndoor:door).focus({preventScroll:true});focusOut=false;}}
@@ -635,7 +659,7 @@ lis.forEach((li,i)=>{const b=li.firstElementChild;b.addEventListener('click',()=
   for(const n of['pointerenter','focus'])b.addEventListener(n,()=>{hot=i;kick();});for(const n of['pointerleave','blur'])b.addEventListener(n,()=>{if(hot===i)hot=-1;kick();});});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel>=0)pick(-1);else if(open===1)closeBtn.click();});
 addEventListener('pointermove',brushTo);
-cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const c=open===1&&!going&&place==='main'&&near<.02&&!drops.some(d=>d.t<d.land)?crateAt(e.clientX,e.clientY):null,p=c||(open===1&&near<.02&&dropAt(e.clientX,e.clientY));cv.style.cursor=p?'pointer':'';if(c!==hotC){hotC=c;rv++;kick();}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const c=open===1&&!going&&place==='main'&&near<.02&&!drops.some(d=>d.t<d.land)?crateAt(e.clientX,e.clientY):null,p=c||(open===1&&(near<.02&&dropAt(e.clientX,e.clientY)||dogHit(e.clientX,e.clientY,0)));cv.style.cursor=p?'pointer':'';if(c!==hotC){hotC=c;rv++;kick();}});
 cv.addEventListener('pointerleave',()=>{if(hotC){hotC=null;rv++;kick();}});
 // 키보드와 화면 낭독기: 아무 상자나 하나 연다
 dealBtn.addEventListener('click',()=>{const v=crates.filter(c=>{const x=X(c.sd*RK.x,nz(c.z0));return !c.out&&x>0&&x<W&&c.z0>cam.z+4;});if(v.length)openCrate(v[Math.floor(Math.random()*v.length)]);});
@@ -644,6 +668,13 @@ addEventListener('pointerup',()=>{brush=null;});
 let press=null;
 addEventListener('pointerdown',e=>{press={x:e.clientX,y:e.clientY};},true);
 addEventListener('click',e=>{if(press&&e.detail&&open===0&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>14){e.stopPropagation();e.preventDefault();}},true);
+// 강아지를 바로 누르면 짖는다. 앞에 놓인 제품이나 상자가 가리고 있으면 그쪽이 먼저다
+addEventListener('click',e=>{
+  const t=e.target,li=t.closest&&t.closest('#goods li'); if(e.defaultPrevented||!e.detail||!(t===cv||t===door||t===ndoor||li))return;
+  if(!dogHit(e.clientX,e.clientY,e.pointerType&&e.pointerType!=='mouse'?5:0))return;
+  if(li){const p=pos[lis.indexOf(li)];if(p&&p[1]-PAL.d/2<dog.z-.05)return;} if(open===1&&place==='main'){const d=dropAt(e.clientX,e.clientY);if(d&&d.z<dog.z)return;}
+  e.stopPropagation();e.preventDefault();bark();
+},true);
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!calm.matches){mxTo=e.clientX/W*2-1;kick();}});
 addEventListener('popstate',()=>{const w={'#open':'main','#notice':'notice'}[location.hash];if(!w){if(open>0)go(-1);return;}if(open>0&&place!==w)go(-1,true);if(open<1||place!==w)go(1,false,w);});
 addEventListener('resize',size); if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.scale<1.02)size();});

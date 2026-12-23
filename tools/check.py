@@ -27,6 +27,9 @@ with sync_playwright() as p:
             try: g.wait_for_selector(sel, timeout=9000); return True
             except Exception: return False
         g.goto(URL, wait_until='domcontentloaded'); g.wait_for_timeout(1200); shot('1-shut')
+        g.evaluate("document.getElementById('bark').dataset.seen='';new MutationObserver(()=>{const b=document.getElementById('bark');if(b.style.visibility==='visible')b.dataset.seen+='1'}).observe(document.getElementById('bark'),{attributes:true,attributeFilter:['style']})")
+        dx, dy = {'pc': (380, 672), 'calm': (338, 598)}.get(name, (30, h*.69)); g.mouse.click(dx, dy); g.wait_for_timeout(700); shot('1-bark')
+        ok(f'{name}: 강아지가 짖고 셔터는 그대로', bool(g.evaluate("document.getElementById('bark').dataset.seen")) and 'shut' in state()); g.wait_for_timeout(1500)
         g.click('#door'); ok(f'{name}: 셔터 열림', wait('body.in')); g.wait_for_timeout(900); shot('2-open')
         cut = g.evaluate("[...document.querySelectorAll('#goods b')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.bottom>innerHeight-20}).map(e=>e.textContent)")
         ok(f'{name}: 제목이 잘리지 않음', not cut, ' '.join(cut))
