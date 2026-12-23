@@ -45,11 +45,12 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
 <meta property="og:image" content="{U}images/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="연한 블루 셔터가 내려진 큰 창고, rubi garage 간판">
+<meta property="og:image:alt" content="연한 블루 셔터가 내려진 큰 창고와 상자를 물고 걷는 루비개러지 강아지">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{T}">
 <meta name="twitter:description" content="셔터를 열면 이번 주 하이라이트 제품이 놓여 있습니다.">
 <meta name="twitter:image" content="{U}images/og.png">
+<link rel="preload" as="image" href="assets/dog-walk.webp">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="assets/site.css?v={v}">
@@ -74,7 +75,7 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
   <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="{e(d['store'])}">루비개러지 스마트스토어</a></div>
 </main>
 <script type="application/json" id="week">{js(d)}</script>
-<script src="assets/scene.js?v={v}"></script>
+<script src="assets/scene.js?v={v}" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp"></script>
 </body>
 </html>
 ''')

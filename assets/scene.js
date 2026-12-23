@@ -79,12 +79,15 @@ function facade(){
   rect(-d-.25,0,-d,D.h,0,C.wall,C.ink,1); rect(d,0,d+.25,D.h,0,C.wall,C.ink,1);
   rect(-d-.45,D.h,d+.45,D.h+.6,0,C.ink);
   // 간판
-  const fs=1.75*S(0); g.fillStyle=C.ink; g.textAlign='left'; g.textBaseline='alphabetic';
-  g.font=`800 ${fs}px "Pretendard Variable",Pretendard,sans-serif`; try{g.letterSpacing=(-.05*fs)+'px';}catch(e){}
-  g.fillText('rubi garage',X(-d-.45,0),Y(D.h+1.75,0)); try{g.letterSpacing='0px';}catch(e){}
+  logo(X(-d-.45,0),Y(D.h+3.3,0),2.35*S(0));
   // 볼라드, 세워 둔 자전거
   for(const s of[-1,1])rect(s*(d+.95)-.14,0,s*(d+.95)+.14,1.15,0,C.sky,C.ink,1);
-  sprite('bicycle',-d-4.3,0,0,1.75);
+}
+// rubi | garage 로고
+function logo(x,y,h){
+  g.font=`700 ${h*.64}px "Pretendard Variable",Pretendard,sans-serif`; g.textAlign='left'; g.textBaseline='alphabetic';
+  const a=g.measureText('rubi').width,b=g.measureText('garage').width,p=h*.2,q=h*.22; g.fillStyle=C.blue; g.fillRect(x,y,p*2+a+q*2+b,h);
+  g.fillStyle='#fff'; g.fillText('rubi',x+p,y+h*.7); g.fillText('garage',x+p+a+q*2,y+h*.7); g.fillRect(x+p+a+q-h*.0175,y+h*.18,h*.035,h*.64);
 }
 function shutter(){
   const lift=clamp(open*(D.h+.1)+peek,0,D.h+.1), d=D.w/2, bot=lift;
@@ -171,6 +174,66 @@ function sprite(name,x,y,z,w){
   for(const [p,f,k] of o){if(f){g.fillStyle=f;g.fill(p);} if(k<.7&&px<70)continue; g.lineWidth=lw*k; g.stroke(p);} g.restore();
 }
 
+/* ---------- 강아지 ----------
+   그림은 루비개러지 릴스의 원화 프레임. dog-walk: 5×6칸(위 3줄 왼쪽, 아래 3줄 오른쪽), dog-sit: 앉기 12칸, 자기 1칸, 반창고 1칸 */
+const art=n=>{const im=new Image();im.onload=()=>kick();im.src=document.currentScript?document.currentScript.dataset[n]:'';return im;};
+const walkArt=art('walk'), sitArt=art('sit');
+const WK={w:391,h:316,base:311,tall:302}, ST={w:400,h:343,base:336};
+const dog={x:-9,z:-5,to:[],mode:'walk',dir:1,flip:1,step:0,t:0,v:1.9,face:0,band:false,puff:[],mark:null};
+const ready=im=>im.complete&&im.naturalWidth>0;
+const dogH=z=>lerp(3.1,tall?1.05:1.2,smooth(clamp((z+2)/7)));           // 바깥에서는 크게, 안에서는 제품에 맞게
+const reach=()=>Math.max(3,Math.min(W/2/S(-5)-2,23));
+function dogTo(pts,v,face,done){dog.to=pts.map(p=>[p[0],p[1]]);dog.v=v;dog.face=face||0;dog.done=done||null;dog.mode='walk';dog.t=0;kick();}
+function stroll(){const e=reach();dogTo([[dog.dir>0?e:-e,-5]],1.9,0,()=>{dog.dir*=-1;stroll();});}
+function dogStep(dt){
+  dog.t+=dt; dog.puff=dog.puff.filter(p=>(p.t+=dt)<.55); if(dog.mark&&(dog.mark.t+=dt)>.7)dog.mark=null;
+  if(dog.mode==='walk'&&dog.to.length){
+    let left=dog.v*dt;
+    while(left>0&&dog.to.length){const [tx,tz]=dog.to[0],dx=tx-dog.x,dz=tz-dog.z,L=Math.hypot(dx,dz);
+      if(Math.abs(dx)>.12)dog.dir=dx>0?1:-1;
+      if(L<=left){dog.x=tx;dog.z=tz;dog.to.shift();left-=L;}else{dog.x+=dx/L*left;dog.z+=dz/L*left;left=0;}}
+    const h=dogH(dog.z),run=dog.v>3; dog.step+=dt*Math.min(run?2.5:1.6,dog.v/(h*(run?.9:.46)));
+    if(run&&(dog.pt=(dog.pt||0)+dt)>.1){dog.pt=0;dog.puff.push({x:dog.x-dog.dir*h*.42,z:dog.z,t:0,r:h*(.05+.03*Math.random()),d:-dog.dir});}
+    if(!dog.to.length){const f=dog.done;dog.done=null;if(f)f();else{dog.mode='sit';dog.t=0;if(dog.face)dog.dir=dog.face;}}
+  }
+  if(dog.mode==='sit'&&dog.t>14&&!near)dog.mode='sleep';
+  const k=dog.dir>0?1:-1; dog.flip+=(k-dog.flip)*(1-Math.exp(-16*dt)); if(Math.abs(k-dog.flip)<.02)dog.flip=k;
+}
+const dogKey=()=>dog.mode==='walk'?-1:dog.mode==='sit'?Math.floor(dog.t*15)%12:100+Math.floor(dog.t*20);
+function drawDog(){
+  const z=dog.z; if(z<cam.z+.5)return; const s=S(z),h=dogH(z)*s,x=X(dog.x,z),y=Y(0,z)+(z<0?3:0);
+  for(const p of dog.puff){const q=p.t/.55,e=1-(1-q)**3,sz=S(p.z);if(p.z<cam.z+.5)continue;g.globalAlpha=1-q*q;g.beginPath();g.arc(X(p.x+p.d*e*.5*dogH(p.z),p.z),Y(p.r+e*.16*dogH(p.z),p.z),p.r*(.6+e)*sz,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle=C.ink;g.lineWidth=clamp(h/90,.8,2.2);g.stroke();}
+  g.globalAlpha=1;
+  const fx=Math.max(.12,Math.abs(dog.flip)),right=dog.flip>0;
+  if(dog.mode==='walk'){
+    if(!ready(walkArt))return; const k=h/WK.tall,i=Math.floor((dog.step%1)*15)%15,r=(right?3:0)+Math.floor(i/5);
+    g.fillStyle='#262626';g.beginPath();g.ellipse(x+(right?-1:1)*18*k,y,118*k,9*k,0,0,7);g.fill();
+    g.drawImage(walkArt,i%5*WK.w,r*WK.h,WK.w,WK.h,x-WK.w/2*k*fx,y-WK.base*k,WK.w*k*fx,WK.h*k);
+  }else{
+    if(!ready(sitArt))return; const k=h/WK.tall*.88,i=dog.mode==='sleep'?12:Math.floor(dog.t*15)%12,br=dog.mode==='sleep'?1+.012*Math.sin(dog.t*2.2):1;
+    g.save();g.translate(x,y);g.scale((right?-1:1)*fx*k,k*br);
+    g.drawImage(sitArt,i%5*ST.w,Math.floor(i/5)*ST.h,ST.w,ST.h,-ST.w/2,-ST.base,ST.w,ST.h);
+    if(dog.band)g.drawImage(sitArt,3*ST.w,2*ST.h,ST.w,ST.h,-ST.w/2,-ST.base,ST.w,ST.h);
+    g.restore();
+    if(dog.mode==='sleep')for(let n=0;n<3;n++){const q=(dog.t*.42+n/3)%1,f=h*(.09+.09*q);g.globalAlpha=Math.min(1,q*6)*(1-q*q);g.fillStyle=C.ink;g.font=`800 ${f}px "Pretendard Variable",Pretendard,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.fillText('z',x+(right?1:-1)*h*(.42+.28*q)+Math.sin(q*6)*h*.03,y-h*(.95+.42*q));}
+    g.globalAlpha=1;
+  }
+}
+// 팔레트를 피해 가는 길: 모서리들을 잇는 최단 경로
+function route(ax,az,bx,bz){
+  const hw=PAL.w/2+(tall?.1:.55),hd=PAL.d/2+.42,box=pos.map(p=>[p[0]-hw,p[1]-hd,p[0]+hw,p[1]+hd]);
+  const inn=(x,z,b)=>x>b[0]+.01&&x<b[2]-.01&&z>b[1]+.01&&z<b[3]-.01;
+  for(const b of box)if(inn(bx,bz,b)){const o=[[bz-b[1],bx,b[1]],[bx-b[0]+.5,b[0],bz],[b[2]-bx+.5,b[2],bz],[b[3]-bz+.8,bx,b[3]]].sort((p,q)=>p[0]-q[0])[0];bx=o[1];bz=o[2];}
+  const cut=(a,c)=>box.some(b=>{if(inn(a[0],a[1],b))return false;let t0=0,t1=1;for(const [p,d,l,u] of [[a[0],c[0]-a[0],b[0]+.02,b[2]-.02],[a[1],c[1]-a[1],b[1]+.02,b[3]-.02]]){if(Math.abs(d)<1e-6){if(p<=l||p>=u)return false;continue;}let u0=(l-p)/d,u1=(u-p)/d;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);}return t0<t1-1e-4;});
+  const n=[[ax,az],[bx,bz],...box.flatMap(b=>[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]]).filter(p=>!box.some(b=>inn(p[0],p[1],b)))];
+  const D2=n.map(()=>1e9),pr=[],ok=[];D2[0]=0;
+  for(;;){let u=-1;n.forEach((_,i)=>{if(!ok[i]&&D2[i]<1e9&&(u<0||D2[i]<D2[u]))u=i;});if(u<0||u===1)break;ok[u]=1;n.forEach((p,i)=>{if(ok[i])return;const L=Math.hypot(p[0]-n[u][0],p[1]-n[u][1]);if(D2[u]+L<D2[i]&&!cut(n[u],p)){D2[i]=D2[u]+L;pr[i]=u;}});}
+  if(D2[1]>=1e9)return[[bx,bz]]; const out=[];for(let i=1;i!==0;i=pr[i])out.unshift(n[i]);return out;
+}
+const home=()=>tall?[0,8.2]:[-1.86,6.25];
+function goTo(x,z,face){dog.band=false;dogTo(route(dog.x,dog.z,x,z),tall?3.4:4.2,face);if(calm.matches){const e=dog.to.pop();dog.x=e[0];dog.z=e[1];dog.to=[];dog.mode='sit';if(face)dog.dir=face;}}
+function goToItem(i){const [x,z]=pos[i];tall?goTo(x+.62,z-PAL.d/2-.62,-1):goTo(x+PAL.w/2+.85,z-.45,-1);dog.band=/b grade/i.test(items[i].note||'');}
+
 /* ---------- 그리기 ---------- */
 function draw(){
   cam=camAt();
@@ -179,41 +242,55 @@ function draw(){
   if(open>0||peek>.001||!outside){
     g.save();
     if(outside){g.beginPath();g.rect(X(-D.w/2,0),Y(D.h,0),D.w*S(0),D.h*S(0));g.clip();}
-    room(); pos.map((p,i)=>i).sort((a,b)=>pos[b][1]-pos[a][1]).forEach(i=>{g.globalAlpha=i===lastSel?1:1-.9*near;pallet(i);g.globalAlpha=1;});
+    room();
+    if(dog.mark&&dog.z>0){const m=dog.mark,q=m.t/.7,k=S(m.z)*(.25+.45*q);g.globalAlpha=1-q;g.strokeStyle=C.blue;g.lineWidth=2.5;g.beginPath();g.ellipse(X(m.x,m.z),Y(0,m.z),k,k*.32,0,0,7);g.stroke();g.globalAlpha=1;}
+    const q=pos.map((p,i)=>[p[1],()=>{g.globalAlpha=i===lastSel?1:1-.9*near;pallet(i);g.globalAlpha=1;}]);
+    if(dog.z>0)q.push([dog.z,drawDog]); q.sort((a,b)=>b[0]-a[0]).forEach(o=>o[1]());
     g.restore();
   }
   if(outside){
     facade(); shutter();
     const y=Y(0,0); g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.strokeStyle=C.ink; g.lineWidth=1.25; g.stroke();
+    if(dog.z<=0)drawDog();
   }
   // HTML 위치 맞춤
   if(!door.hidden){const s=S(0);Object.assign(door.style,{left:X(-D.w/2,0)+'px',top:Y(D.h,0)+'px',width:D.w*s+'px',height:D.h*s+'px'});}
-  if(walk>.9&&near<.5)lis.forEach((li,i)=>{const [x,z]=pos[i],zf=z-PAL.d/2-.2,s=S(zf),b=li.firstElementChild,top=Y(2.3,z),bot=Y(0,zf);
+  if(walk>.9&&near<.5)lis.forEach((li,i)=>{const [x,z]=pos[i],zf=z-PAL.d/2-.2,s=S(zf),b=li.firstElementChild,top=Y(items[i].img?2.3:1.75,z),bot=Y(0,zf);
     li.style.transform=`translate(${X(x,zf)}px,${top}px)`;b.style.width=PAL.w*s+'px';b.style.height=(bot-top+(W>600?44:25))+'px';li.style.zIndex=100-Math.round(z);});
 }
 
 /* ---------- 움직임 ---------- */
-function kick(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick);}}
+let dirty=true;
+function kick(){dirty=true;if(!raf){last=performance.now();raf=requestAnimationFrame(tick);}}
 function tick(t){
-  const dt=Math.min(.05,(t-last)/1000); last=t; let busy=false;
+  const dt=Math.max(0,Math.min(.05,(t-last)/1000)); last=t; let busy=false;
   const ease=(v,to,k)=>{const n=v+(to-v)*(1-Math.exp(-k*dt));if(Math.abs(to-n)<.0008)return to;busy=true;return n;};
   if(going){going.t+=dt;const q=going.t;
     if(going.dir>0){open=Math.max(going.o,smooth(clamp(q/2.6)));walk=Math.max(going.w,smooth(clamp((q-1.25)/2.9)));if(q>=4.15)going=null;}
     else{walk=Math.min(going.w,1-smooth(clamp(q/2.3)));open=Math.min(going.o,1-smooth(clamp((q-1.5)/2)));if(q>=3.5)going=null;}
     busy=true; if(!going)settle();}
   peek=ease(peek,peekTo,7); mx=ease(mx,mxTo,4); near=ease(near,sel>=0?1:0,5.5);
-  draw(); raf=0; if(busy)kick();
+  let live=false;
+  if(!calm.matches){const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.puff.length)busy=true;}
+  else dog.flip=dog.dir;
+  if(busy||dirty)draw(); dirty=busy; raf=0; if(busy||live)raf=requestAnimationFrame(tick);
 }
 function settle(){const inside=open===1;body.classList.toggle('in',inside);door.hidden=inside;if(inside&&focusIn){lis[0].firstElementChild.focus({preventScroll:true});focusIn=false;}if(!inside&&focusOut){door.focus({preventScroll:true});focusOut=false;}}
 let focusIn=false,focusOut=false;
 function go(dir,now){
   peekTo=0; clearTimeout(nudge); pick(-1);
-  if(now||calm.matches){open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
+  if(now||calm.matches){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=1;dog.mode='sit';dog.t=0;}else{dog.x=-Math.min(11.5,reach());dog.z=-5;dog.dir=1;if(calm.matches)dog.mode='sit';else stroll();}
+    open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
   if(dir<0)body.classList.remove('in'); else door.hidden=true;
-  going={dir,t:0,o:open,w:walk}; kick();
+  going={dir,t:0,o:open,w:walk};
+  // 강아지: 문 앞으로 달려가 셔터가 올라가면 함께 들어가고, 닫을 때는 먼저 나온다
+  const d1=Math.hypot(dog.x,dog.z+1),[hx,hz]=home();
+  if(dir>0)dogTo([[0,Math.min(-1,dog.z)*.4]],Math.max(2.4,d1/1.3),0,()=>dogTo([[0,.5],[hx,hz]],Math.hypot(hx,hz)/2.05+.4,1));
+  else dogTo([...route(dog.x,dog.z,0,1.2),[0,-1]],Math.max(4,(Math.hypot(dog.x,dog.z)+2)/1.55),0,()=>{dog.dir=-1;stroll();});
+  kick();
 }
 function pick(i){
-  const prev=sel; sel=i; if(i>=0){lastSel=i;const it=items[i];
+  const prev=sel; sel=i; if(i>=0){goToItem(i);lastSel=i;const it=items[i];
     card.querySelector('.n').textContent=it.note||'';card.querySelector('h2').textContent=it.name;card.querySelector('.d').textContent=it.desc||'';
     const p=card.querySelector('.price');p.textContent=it.price||'';p.hidden=!it.price;
     const off=it.channel==='offline',a=card.querySelector('.acts a');card.classList.toggle('off',off);
@@ -231,7 +308,8 @@ door.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){peekTo=.55;
 door.addEventListener('pointerleave',()=>{peekTo=0;kick();});
 closeBtn.addEventListener('click',e=>{focusOut=e.detail===0;mark(location.pathname+location.search);go(-1);});
 card.querySelector('.back').addEventListener('click',()=>pick(-1));
-cv.addEventListener('click',()=>{if(sel>=0)pick(-1);});
+// 바닥을 누르면 강아지가 그 자리로
+cv.addEventListener('click',e=>{if(open<1||going)return;const s=Math.max(8,(e.clientY-cam.hy)/cam.y),z=clamp(cam.z+cam.f/s,2,R.d-6),k=S(z),x=clamp(cam.x+(e.clientX-W/2)/k,-9.6,9.6);goTo(x,z);const q=dog.to.length?dog.to[dog.to.length-1]:[x,z];dog.mark={x:q[0],z:q[1],t:0};kick();});
 lis.forEach((li,i)=>{const b=li.firstElementChild;b.addEventListener('click',()=>pick(i));
   for(const n of['pointerenter','focus'])b.addEventListener(n,()=>{hot=i;kick();});for(const n of['pointerleave','blur'])b.addEventListener(n,()=>{if(hot===i)hot=-1;kick();});});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel>=0)pick(-1);else if(open===1)closeBtn.click();});
@@ -240,7 +318,8 @@ addEventListener('popstate',()=>go(location.hash==='#open'?1:-1));
 addEventListener('resize',size);
 // 가만히 있으면 셔터가 한 번 살짝 들립니다
 let nudge=calm.matches?0:setTimeout(()=>{if(open===0&&!going){peekTo=.5;kick();setTimeout(()=>{if(!door.matches(':hover'))peekTo=0;kick();},520);}},2600);
-seed(); size();
+seed(); size(); cam=camAt();
+if(calm.matches){dog.x=-Math.min(11.5,reach());dog.mode='sit';}else{dog.x=-Math.min(12,reach());stroll();}
 if(location.hash==='#open')go(1,true);
-document.fonts&&Promise.all(['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"'].map(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용'))).then(kick,()=>{});
+document.fonts&&Promise.all(['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"'].map(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 z'))).then(kick,()=>{});
 })();
