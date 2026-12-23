@@ -40,7 +40,8 @@ function spots(){
   for(let i=s.length;i<items.length;i++){const k=i-5;s.push([(k%3-1)*3.6,(tall?22:18)+Math.floor(k/3)*4]);}
   return s;
 }
-let pos=[];
+let pos=[], cardTop=1e4; // 제품 설명이 시작되는 높이. 세로 화면에서는 강아지 발까지 그 위에 들어오게 한다
+const seeCard=()=>{cardTop=card.offsetHeight?H-card.offsetHeight:1e4;};
 const noticeCam=()=>tall?{y:2.1,z:.5,f:Math.min(.9*W,.5*H),hy:.66*H}:{y:2.1,z:.5,f:Math.min(.62*W,H),hy:.42*H};
 // 게시판의 크기는 화면에 맞춰 정하고 미터로 바꿔 벽에 건다
 function boardBox(){const c=noticeCam(),s=c.f/(NR.z-c.z),bw=Math.min(tall?.91*W:.84*W,1080)/s,top=Math.max(64,.1*H),bot=c.hy+c.y*s-(tall?38:.085*H);return{x1:ncx()-bw/2,x2:ncx()+bw/2,y1:c.y-(bot-c.hy)/s,y2:c.y-(top-c.hy)/s};}
@@ -60,7 +61,7 @@ function camAt(){
     const p=pos[lastSel], n=near, dist=tall?6.6:5.6, f=c.f;
     c.x=lerp(c.x,p[0]+(tall?0:Math.min(400,.4*W)/2*dist/f),n);
     c.z=lerp(c.z,p[1]-dist,n); c.y=lerp(c.y,tall?3.4:2.3,n);
-    c.hy=lerp(c.hy,tall?.3*H-(1.2-3.4)*f/dist*-1:.52*H-(2.3-1.25)*f/dist,n);
+    c.hy=lerp(c.hy,tall?Math.min(.3*H-2.2*f/dist,cardTop-14-3.4*f/(dist-1.47)):.52*H-(2.3-1.25)*f/dist,n);
   }
   c.x+=mx*lerp(.9,.35,walk);
   return c;
@@ -191,9 +192,15 @@ const cleat=(x,y,k)=>[
   ['M3 -12Q1 -5 9 -5H34Q52 -4 71 -6Q91 -8 103 -16Q104 -19 103 -20Q88 -12 68 -12Q36 -10 3 -12z',C.ink]
  ].map(([d,f,w])=>[d,f,w||1,x,y,k]);
 const O={ // [경로, 채움, 선굵기 배율], 글자는 ['#글자', 색, 크기, x, y]
-  bicycle:[[circ(-61,-37,37),C.wall],[circ(61,-37,37),C.wall],[circ(-61,-37,33),0,.6],[circ(61,-37,33),0,.6],[spokes(-61,-37,33,8)+spokes(61,-37,33,8),0,.35],
-    ['M-61 -37L-12 -34L-27 -88L-61 -37M-12 -34L41 -80M-27 -86L38 -92',0,2.6],['M36 -98L42 -76Q46 -58 61 -37',0,2.6],['M-27 -88L-31 -103',0,1.6],
-    ['M-46 -105Q-30 -110 -15 -104L-30 -101z',C.ink],['M36 -98L34 -107L50 -109Q62 -106 57 -96Q54 -90 47 -92',0,1.7],[circ(-12,-34,9),C.sky],['M-12 -34L-3 -18M-8 -17H3',0,1.6]],
+  // 에어로 로드: 하이 프로파일 휠, 납작하고 깊은 튜브, 디스크 브레이크, 일체형 핸들바
+  bicycle:[...[-60,60].flatMap(x=>[[circ(x,-40,40),C.ink],[circ(x,-40,36.6),C.wall,.3],[circ(x,-40,35.4),C.ink,.3],[circ(x,-40,25),C.wall,.8],[spokes(x,-40,25,7),0,.35],[circ(x,-40,8),0,.6]]),
+    ['M-60 -46L-11 -42M-58 -28L-11 -20',0,.8],['M-61 -40L-55 -30L-59 -22',0,2],
+    ['M-62 -43L-26 -79L-22 -73L-58 -38z',C.wall],['M-62 -43L-12 -36L-10 -27L-61 -37z',C.wall],
+    ['M-32 -90L-37 -112H-31L-25 -91z',C.ink],['M-52 -115Q-36 -120 -16 -114Q-17 -111 -22 -111Q-36 -114 -50 -110z',C.ink],
+    ['M37 -84L46 -86Q51 -64 63 -41L58 -38Q44 -60 37 -84z',C.wall],
+    ['M-33 -91L36 -103L43 -104L48 -85L38 -76L-4 -25Q-11 -21 -17 -28zM-23 -83L-12 -45L30 -91z',C.wall],
+    [circ(-11,-31,11.5),C.ink],[circ(-11,-31,7),C.wall,.6],['M-11 -31L7 -18M2 -17H13',0,2.6],
+    ['M35 -103L36 -109L54 -111L55 -107L43 -104z',C.ink],['M53 -109Q71 -110 68 -98Q65 -89 53 -91',0,2.6],['M54 -111L62 -114Q65 -122 69 -119Q70 -113 65 -107L56 -106z',C.ink],['M67 -112Q74 -106 70 -96',0,1.2]],
   wheels:[[circ(28,-72,72),C.wall],[circ(28,-72,64),C.back,.8],[spokes(28,-72,64,12),0,.4],[circ(28,-72,8),C.wall],
     [circ(-28,-70,70),C.wall],[circ(-28,-70,61),C.sky,.8],[spokes(-28,-70,61,12),0,.4],[circ(-28,-70,11),C.wall],[circ(-28,-70,4),C.ink]],
   drawers:[[rr(-88,-112,176,112),C.wall],[rr(-78,-103,48,27)+rr(-24,-103,48,27)+rr(30,-103,48,27)+rr(-78,-68,48,27)+rr(30,-68,48,27)+rr(-78,-33,48,27)+rr(-24,-33,48,27)+rr(30,-33,48,27),C.back,.8],
@@ -208,7 +215,7 @@ for(const k in O)O[k]=O[k].map(o=>{if(o[0][0]==='#')return o;let p=P(o[0]);if(o[
 function sprite(name,x,y,z,w){
   const o=O[name]||O.shoes,s=S(z)*w/200,px=S(z)*w; g.save(); g.translate(X(x,z),Y(y,z)); g.scale(s,s); g.lineJoin=g.lineCap='round'; g.strokeStyle=C.ink;
   const lw=clamp(px/150,.7,1.7)/s;
-  for(const [p,f,k,tx,ty] of o){if(p[0]==='#'){g.fillStyle=f;g.textAlign='center';g.textBaseline='alphabetic';g.font=`800 ${k}px "Pretendard Variable",Pretendard,sans-serif`;g.fillText(p.slice(1),tx,ty);continue;} if(f){g.fillStyle=f;g.fill(p);} if(k<.7&&px<70)continue; g.lineWidth=lw*k; g.stroke(p);} g.restore();
+  for(const [p,f,k,tx,ty] of o){if(p[0]==='#'){g.fillStyle=f;g.textAlign='center';g.textBaseline='alphabetic';g.font=`800 ${k}px "Pretendard Variable",Pretendard,sans-serif`;g.fillText(p.slice(1),tx,ty);continue;} if(f){g.fillStyle=f;g.fill(p,'evenodd');} if(k<.7&&px<70)continue; g.lineWidth=lw*k; g.stroke(p);} g.restore();
 }
 
 /* ---------- 강아지 ----------
@@ -485,7 +492,7 @@ function pick(i){
     const p=card.querySelector('.price');p.textContent=it.price||'';p.hidden=!it.price;
     const off=it.channel==='offline',a=card.querySelector('.acts a');card.classList.toggle('off',off);
     card.querySelector('.tag').hidden=card.querySelector('.shop').hidden=!off;
-    a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';}
+    a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';seeCard();}
   else if(prev>=0&&tall&&place==='main'&&body.classList.contains('in')){const [x,z]=pos[prev],m=Math.abs(x)>.5;goTo(m?0:x+1.75,z-PAL.d/2-(m?.95:.62),x>0?1:-1);} // 이름표 앞을 비켜 준다
   body.classList.toggle('near',i>=0); if(calm.matches&&(i>=0||prev>=0))snapshot();
   if(!keys){if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}
@@ -494,7 +501,7 @@ function pick(i){
 }
 let q0=2,slow=0;
 function pace(ms){if(!going&&dog.mode!=='walk'&&!(drifting()&&walk<.6)){slow=0;return;}slow=ms>42&&ms<1000?slow+1:Math.max(0,slow-1);if(slow>7&&q0>.75){q0=q0>1&&(devicePixelRatio||1)>1?1:.75;slow=0;size();}}
-function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;const vv=window.visualViewport;V=(vv&&vv.scale<1.02?Math.min(H,vv.height):H)-(parseFloat(getComputedStyle(root).getPropertyValue('--sb'))||0);tall=W<H;ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();if(beds.length||snowKey)resetSnow();kick();}
+function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;const vv=window.visualViewport;V=(vv&&vv.scale<1.02?Math.min(H,vv.height):H)-(parseFloat(getComputedStyle(root).getPropertyValue('--sb'))||0);tall=W<H;ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();seeCard();if(beds.length||snowKey)resetSnow();kick();}
 
 const mark=u=>{try{history.pushState(null,'',u);}catch(e){}};
 const enterGarage=()=>{if(going||open>0)return;focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);};
