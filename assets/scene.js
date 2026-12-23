@@ -79,15 +79,11 @@ function facade(){
   rect(-d-.25,0,-d,D.h,0,C.wall,C.ink,1); rect(d,0,d+.25,D.h,0,C.wall,C.ink,1);
   rect(-d-.45,D.h,d+.45,D.h+.6,0,C.ink);
   // 간판
-  logo(X(-d-.45,0),Y(D.h+3.3,0),2.35*S(0));
+  const fs=1.75*S(0); g.fillStyle=C.ink; g.textAlign='left'; g.textBaseline='alphabetic';
+  g.font=`800 ${fs}px "Pretendard Variable",Pretendard,sans-serif`; try{g.letterSpacing=(-.05*fs)+'px';}catch(e){}
+  g.fillText('rubi garage',X(-d-.45,0),Y(D.h+1.75,0)); try{g.letterSpacing='0px';}catch(e){}
   // 볼라드, 세워 둔 자전거
   for(const s of[-1,1])rect(s*(d+.95)-.14,0,s*(d+.95)+.14,1.15,0,C.sky,C.ink,1);
-}
-// rubi | garage 로고
-function logo(x,y,h){
-  g.font=`700 ${h*.64}px "Pretendard Variable",Pretendard,sans-serif`; g.textAlign='left'; g.textBaseline='alphabetic';
-  const a=g.measureText('rubi').width,b=g.measureText('garage').width,p=h*.2,q=h*.22; g.fillStyle=C.blue; g.fillRect(x,y,p*2+a+q*2+b,h);
-  g.fillStyle='#fff'; g.fillText('rubi',x+p,y+h*.7); g.fillText('garage',x+p+a+q*2,y+h*.7); g.fillRect(x+p+a+q-h*.0175,y+h*.18,h*.035,h*.64);
 }
 function shutter(){
   const lift=clamp(open*(D.h+.1)+peek,0,D.h+.1), d=D.w/2, bot=lift;
