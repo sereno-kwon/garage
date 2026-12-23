@@ -7,6 +7,9 @@ d = json.loads((R/'data/week.json').read_text())
 day = datetime.date.fromisoformat(d['week']); d['no'] = day.isocalendar()[1]
 end = day + datetime.timedelta(days=6)
 v = hashlib.md5(b''.join((R/'assets'/f).read_bytes() for f in ('site.css', 'scene.js'))).hexdigest()[:8]
+S = d['shop']
+off = lambda i: i.get('channel') == 'offline'
+link = lambda i: S['url'] if off(i) else i['url'] or d['store']
 names = ', '.join(i['name'] for i in d['items'])
 T = '루비개러지 | Rubi Garage'
 D = '루비개러지는 루비워크샵의 조금 다른 공간입니다. 창고의 셔터를 열면 이번 주 하이라이트 제품이 팔레트 위에 놓여 있습니다. 시즌이 지났거나 단종된 자전거 부품과 용품, 아직 더 탈 수 있는 자전거를 소개합니다.'
@@ -17,9 +20,9 @@ ld = {"@context": "https://schema.org", "@graph": [
    "parentOrganization": {"@type": "BicycleStore", "@id": "https://rubiworkshop.com/#store", "name": "루비워크샵", "alternateName": "Rubi Workshop", "url": "https://rubiworkshop.com/", "telephone": "1551-5320",
      "address": {"@type": "PostalAddress", "streetAddress": "신반포로 320 루비빌딩", "addressLocality": "서초구", "addressRegion": "서울", "addressCountry": "KR"}}}]}
 if not d.get('sample'):
-    ld['@graph'].append({"@type": "ItemList", "name": f"{day.month}월 {day.day}일 주 하이라이트", "itemListElement": [{"@type": "ListItem", "position": n, "name": i['name'], "url": i['url'] or d['store']} for n, i in enumerate(d['items'], 1)]})
+    ld['@graph'].append({"@type": "ItemList", "name": f"{day.month}월 {day.day}일 주 하이라이트", "itemListElement": [{"@type": "ListItem", "position": n, "name": i['name'], "url": link(i)} for n, i in enumerate(d['items'], 1)]})
 js = lambda o: json.dumps(o, ensure_ascii=False).replace('<', '\\u003c')
-lis = '\n'.join(f'''      <li id="{e(i['id'])}"><button type="button"><b>{e(i['name'])}</b><small>{e(i['note'])}</small></button><div class="more"><p>{e(i['desc'])}</p><a href="{e(i['url'] or d['store'])}">스마트스토어에서 보기</a></div></li>''' for i in d['items'])
+lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''}><button type="button"><b>{e(i['name'])}</b><small>{e(i['note'])}</small>{'<span class="sr">오프라인 전용</span>' if off(i) else ''}</button><div class="more"><p>{e(i['desc'])}</p><a href="{e(link(i))}">{'오프라인 전용, 매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a></div></li>''' for i in d['items'])
 (R/'index.html').write_text(f'''<!doctype html>
 <html lang="ko">
 <head>
@@ -64,7 +67,8 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"><button type="button"><b>{e(i['n
     </ol>
   </section>
   <section id="card" aria-live="polite">
-    <p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>
+    <p class="tag" hidden>오프라인 전용</p><p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>
+    <p class="shop" hidden><b>{e(S['name'])}에서 만나보실 수 있습니다</b><span>{e(S['address'])}</span><span>{e(S['hours'])}</span><a href="tel:{e(S['tel'])}">{e(S['tel'])}</a></p>
     <div class="acts"><a href="{e(d['store'])}">스마트스토어에서 보기</a><button type="button" class="back">창고로 돌아가기</button></div>
   </section>
   <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="{e(d['store'])}">루비개러지 스마트스토어</a></div>

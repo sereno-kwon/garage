@@ -2,11 +2,18 @@
   "week": "2026-12-21",
   "sample": true,
   "store": "https://smartstore.naver.com/rubigarage",
+  "shop": {
+    "name": "루비워크샵 쇼룸",
+    "address": "서울시 서초구 신반포로 320 루비빌딩",
+    "hours": "월~금 12:00~19:00, 토 10:00~15:30",
+    "tel": "1551-5320",
+    "url": "https://rubiworkshop.com/showroom"
+  },
   "items": [
-    {"id": "bicycle", "name": "자전거", "note": "second | cycle", "desc": "누군가 탔지만 아직 한참 더 탈 수 있는 자전거가 놓일 자리입니다.", "price": "", "url": "", "draw": "bicycle", "image": "", "width": 1.9},
-    {"id": "wheels", "name": "휠셋", "note": "off | cycle", "desc": "새로운 규격에 자리를 내준 휠셋이 놓일 자리입니다.", "price": "", "url": "", "draw": "wheels", "image": "", "width": 1.7},
-    {"id": "drawers", "name": "서비스 파츠", "note": "Hardware Store", "desc": "볼트와 작은 서비스 파츠가 놓일 자리입니다.", "price": "", "url": "", "draw": "drawers", "image": "", "width": 1.6},
-    {"id": "tires", "name": "타이어", "note": "Hardware Store", "desc": "한철이 지난 타이어가 놓일 자리입니다.", "price": "", "url": "", "draw": "tires", "image": "", "width": 1.5},
-    {"id": "shoes", "name": "슈즈", "note": "Big & Small", "desc": "아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.", "price": "", "url": "", "draw": "boxes", "image": "", "width": 1.6}
+    {"id": "bicycle", "name": "자전거", "note": "second | cycle", "channel": "offline", "desc": "누군가 탔지만 아직 한참 더 탈 수 있는 자전거가 놓일 자리입니다.", "price": "", "url": "", "draw": "bicycle", "image": "", "width": 1.9},
+    {"id": "wheels", "name": "휠셋", "note": "off | cycle", "channel": "online", "desc": "새로운 규격에 자리를 내준 휠셋이 놓일 자리입니다.", "price": "", "url": "", "draw": "wheels", "image": "", "width": 1.7},
+    {"id": "drawers", "name": "서비스 파츠", "note": "Hardware Store", "channel": "online", "desc": "볼트와 작은 서비스 파츠가 놓일 자리입니다.", "price": "", "url": "", "draw": "drawers", "image": "", "width": 1.6},
+    {"id": "tires", "name": "타이어", "note": "Hardware Store", "channel": "online", "desc": "한철이 지난 타이어가 놓일 자리입니다.", "price": "", "url": "", "draw": "tires", "image": "", "width": 1.5},
+    {"id": "shoes", "name": "슈즈", "note": "Big & Small", "channel": "online", "desc": "아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.", "price": "", "url": "", "draw": "boxes", "image": "", "width": 1.6}
   ]
 }

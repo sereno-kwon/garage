@@ -2,7 +2,7 @@
    바깥에서 셔터(open 0→1)가 올라가고 카메라(walk 0→1)가 안으로 들어갑니다. */
 (() => {
 'use strict';
-const C = {bg:'#f6f6f4', wall:'#fbfbfa', ink:'#1c1d21', soft:'#a5a7a8', faint:'#dcddd9', floor:'#ecece8', back:'#f1f1ee', sky:'#aacedc', skyDeep:'#8dbccd', blue:'#4a95af', wood:'#f3ead9'};
+const C = {bg:'#f6f6f4', wall:'#fbfbfa', ink:'#1c1d21', soft:'#a5a7a8', faint:'#dcddd9', floor:'#ecece8', back:'#f1f1ee', sky:'#aacedc', skyDeep:'#8dbccd', blue:'#4a95af', wood:'#f3ead9', woodLine:'#b9ad97', off:'#6fadc4', offLine:'#33748c'};
 const D = {w:16, h:7.2, sill:0};                 // 셔터 문
 const B = {w:47, h:14};                          // 건물
 const R = {w:15, h:11, d:30};                    // 내부 (w는 반폭)
@@ -124,18 +124,25 @@ function room(){
 }
 function pallet(i){
   const [x,z]=pos[i],w=PAL.w/2,zf=z-PAL.d/2,zb=z+PAL.d/2,h=PAL.h; if(zf<cam.z+.5)return;
-  const on=(hot===i&&!near)||(near>0&&lastSel===i), a=on?1:0;
+  const on=(hot===i&&!near)||(near>0&&lastSel===i), a=on?1:0, off=items[i].channel==='offline', wd=off?C.off:C.wood;
   poly([[x-w-.2,0,zf-.2],[x+w+.2,0,zf-.2],[x+w+.2,0,zb+.2],[x-w-.2,0,zb+.2]],a?C.sky:null,C.blue,1.5);
   // 옆면
-  const sd=cam.x>x?1:-1; if(Math.abs(cam.x-x)>w)poly([[x+sd*w,0,zf],[x+sd*w,h,zf],[x+sd*w,h,zb],[x+sd*w,0,zb]],C.wood,C.ink,1);
+  const sd=cam.x>x?1:-1; if(Math.abs(cam.x-x)>w)poly([[x+sd*w,0,zf],[x+sd*w,h,zf],[x+sd*w,h,zb],[x+sd*w,0,zb]],wd,C.ink,1);
   // 앞면: 상판, 블록, 하판
-  rect(x-w,h-.07,x+w,h,zf,C.wood,C.ink,1); rect(x-w,0,x+w,.05,zf,C.wood,C.ink,1);
-  for(const k of[-w,-.17,w-.34])rect(x+k,.05,x+k+.34,h-.07,zf,C.wood,C.ink,1);
-  poly([[x-w,h,zf],[x+w,h,zf],[x+w,h,zb],[x-w,h,zb]],C.wood,C.ink,1);
-  const b=[];for(let k=1;k<6;k++){const q=lerp(zf,zb,k/6);b.push([[x-w,h,q],[x+w,h,q]]);}lines(b,'#b9ad97',1);
+  rect(x-w,h-.07,x+w,h,zf,wd,C.ink,1); rect(x-w,0,x+w,.05,zf,wd,C.ink,1);
+  for(const k of[-w,-.17,w-.34])rect(x+k,.05,x+k+.34,h-.07,zf,wd,C.ink,1);
+  poly([[x-w,h,zf],[x+w,h,zf],[x+w,h,zb],[x-w,h,zb]],wd,C.ink,1);
+  const b=[];for(let k=1;k<6;k++){const q=lerp(zf,zb,k/6);b.push([[x-w,h,q],[x+w,h,q]]);}lines(b,off?C.offLine:C.woodLine,1);
   const it=items[i];
   if(it.img){const iw=it.width||1.7,s=S(z),pw=iw*s,ph=pw*it.img.height/it.img.width;g.drawImage(it.img,X(x,z)-pw/2,Y(h,z)-ph,pw,ph);}
   else sprite(it.draw,x,h,z,it.width||1.7);
+  if(off)board(x-w+.12,h,zf);
+}
+// 오프라인 전용 팻말. 멀리 있어도 읽히도록 최소 크기를 둡니다
+function board(x,y,z){
+  const s=S(z),k=Math.max(1,walk>.8?66/(.92*s)*(walk-.8)*5:0),bw=.92*k*s,bh=.25*k*s,l=X(x,z),b=Y(y,z)-.03*s;
+  g.fillStyle=C.ink;g.fillRect(l,b-bh,bw,bh);g.fillRect(l+bw*.12,b,bw*.05,.03*s);g.fillRect(l+bw*.83,b,bw*.05,.03*s);
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`600 ${bh*.56}px "Pretendard Variable",Pretendard,sans-serif`;g.fillText('오프라인 전용',l+bw/2,b-bh*.48);
 }
 
 /* ---------- 예시 제품 그림: 100 = 기준 폭의 절반, 바닥 가운데가 원점 ---------- */
@@ -208,7 +215,10 @@ function go(dir,now){
 function pick(i){
   const prev=sel; sel=i; if(i>=0){lastSel=i;const it=items[i];
     card.querySelector('.n').textContent=it.note||'';card.querySelector('h2').textContent=it.name;card.querySelector('.d').textContent=it.desc||'';
-    const p=card.querySelector('.price');p.textContent=it.price||'';p.hidden=!it.price;card.querySelector('a').href=it.url||data.store;}
+    const p=card.querySelector('.price');p.textContent=it.price||'';p.hidden=!it.price;
+    const off=it.channel==='offline',a=card.querySelector('.acts a');card.classList.toggle('off',off);
+    card.querySelector('.tag').hidden=card.querySelector('.shop').hidden=!off;
+    a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';}
   body.classList.toggle('near',i>=0); if(calm.matches)near=i>=0?1:0;
   if(i>=0)setTimeout(()=>card.querySelector('.back').focus({preventScroll:true}),60);else if(prev>=0&&body.classList.contains('in'))setTimeout(()=>lis[prev].firstElementChild.focus({preventScroll:true}),260);
   kick();
@@ -232,5 +242,5 @@ addEventListener('resize',size);
 let nudge=calm.matches?0:setTimeout(()=>{if(open===0&&!going){peekTo=.5;kick();setTimeout(()=>{if(!door.matches(':hover'))peekTo=0;kick();},520);}},2600);
 seed(); size();
 if(location.hash==='#open')go(1,true);
-document.fonts&&Promise.all(['800 40px "Pretendard Variable"'].map(f=>document.fonts.load(f,'rubi garage Week 0123456789'))).then(kick,()=>{});
+document.fonts&&Promise.all(['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"'].map(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용'))).then(kick,()=>{});
 })();

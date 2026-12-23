@@ -30,6 +30,9 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 .js #goods b{font-weight:600;font-size:15px;padding:2px 7px;transition:background .2s}
 .js #goods small{font-size:13px;color:var(--muted)}
 .js #goods button:hover b,.js #goods button:focus-visible b{background:var(--sky)}
+/* 오프라인 전용: 팔레트와 같은 블루 */
+.js #goods .off b{background:var(--blue);color:#fff}
+.js #goods .off button:hover b,.js #goods .off button:focus-visible b{background:var(--ink)}
 @media(max-width:600px){.js #goods small{display:none}.js #goods b{font-size:14px;padding-inline:4px}}
 
 .bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:16px;padding:calc(12px + env(safe-area-inset-top,0px)) 24px 0;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;pointer-events:none}
@@ -43,10 +46,14 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 #card .n{font-size:14px;color:var(--muted)}
 #card h2{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.045em;margin:4px 0 14px}
 #card .price{font-size:18px;font-weight:600;margin-top:14px}
+#card .tag{align-self:flex-start;display:inline-block;background:var(--ink);color:#fff;font-size:14px;font-weight:600;line-height:1;padding:8px 10px;margin-bottom:16px}
+#card .shop{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+#card .shop b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+#card .shop span{display:block}
 #card .acts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px}
 #card .acts>*{min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:15px}
 #card .acts a{background:var(--ink);color:var(--bg);text-decoration:none;padding:0 18px}
 #card .acts a:hover{background:var(--blue)}
 #card .acts button:hover{text-decoration:underline;text-underline-offset:5px}
-@media(max-aspect-ratio:1/1){#card{left:0;right:0;width:auto;top:auto;bottom:0;display:block;padding:20px 24px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-left:0;border-top:1px solid var(--ink)}#card h2{font-size:27px;margin-bottom:8px}#card .acts{margin-top:14px}}
+@media(max-aspect-ratio:1/1){#card{left:0;right:0;width:auto;top:auto;bottom:0;display:block;padding:20px 24px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-left:0;border-top:1px solid var(--ink)}#card h2{font-size:27px;margin-bottom:8px}#card .tag{margin-bottom:10px}#card .shop{margin-top:12px;padding-top:10px}#card .acts{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
