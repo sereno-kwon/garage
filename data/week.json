@@ -14,6 +14,6 @@
     {"id": "wheels", "name": "휠셋", "note": "off | cycle", "channel": "online", "desc": "새로운 규격에 자리를 내준 휠셋이 놓일 자리입니다.", "price": "", "url": "", "draw": "wheels", "image": "", "width": 1.7},
     {"id": "drawers", "name": "서비스 파츠", "note": "Hardware Store", "channel": "online", "desc": "볼트와 작은 서비스 파츠가 놓일 자리입니다.", "price": "", "url": "", "draw": "drawers", "image": "", "width": 1.6},
     {"id": "tires", "name": "타이어", "note": "Hardware Store", "channel": "online", "desc": "한철이 지난 타이어가 놓일 자리입니다.", "price": "", "url": "", "draw": "tires", "image": "", "width": 1.5},
-    {"id": "shoes", "name": "슈즈", "note": "Big & Small", "channel": "online", "desc": "아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.", "price": "", "url": "", "draw": "boxes", "image": "", "width": 1.6}
+    {"id": "shoes", "name": "슈즈", "note": "Big & Small", "channel": "online", "desc": "아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.", "price": "", "url": "", "draw": "shoes", "image": "", "width": 1.6}
   ]
 }

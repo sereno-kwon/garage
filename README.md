@@ -10,7 +10,7 @@ https://rubigarage.com 화면에는 창고 하나만 있습니다. 누르면 셔
    - `items`: 제품. 5개 기준 배치이며 더 넣으면 뒤쪽에 놓입니다
      - `name` 이름, `note` 이름 아래 작은 글, `desc` 설명, `price` 가격(비우면 숨김), `url` 스마트스토어 상품 주소
      - `channel`: `online`은 나무 팔레트와 스마트스토어 버튼, `offline`은 블루 팔레트와 "오프라인 전용" 팻말, 매장 안내 버튼
-     - `image`: 배경이 투명한 PNG 경로(예: `images/goods/wheel.png`). 비우면 `draw` 그림(`bicycle`, `wheels`, `drawers`, `tires`, `boxes`)
+     - `image`: 배경이 투명한 PNG 경로(예: `images/goods/wheel.png`). 비우면 `draw` 그림(`bicycle`, `wheels`, `drawers`, `tires`, `shoes`)
      - `width`: 팔레트 위 폭. 팔레트가 2.3
    - `shop`: 오프라인 전용 상품에 보이는 매장 이름, 주소, 시간, 전화, 안내 페이지
 2. `python3 tools/build.py` 를 실행합니다.

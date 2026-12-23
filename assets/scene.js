@@ -181,7 +181,16 @@ const P=d=>new Path2D(d);
 const circ=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`;
 const spokes=(x,y,r,n)=>{let s='';for(let i=0;i<n;i++){const a=i*Math.PI/n;s+=`M${x-r*Math.cos(a)} ${y-r*Math.sin(a)}L${x+r*Math.cos(a)} ${y+r*Math.sin(a)}`;}return s;};
 const rr=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}z`;
-const O={ // [경로, 채움, 선굵기 배율]
+// 클릿슈즈 옆모습, 앞코가 오른쪽. 길이 100, 바닥은 클릿과 뒤꿈치 패드가 닿는 높이
+const cleat=(x,y,k)=>[
+  ['M7 -6H29L27 0H10z',C.ink],['M50 -7L83 -8L89 -2Q89 0 86 0H58Q53 0 52 -3z',C.blue],['M60 -4H81',0,.6],
+  ['M4 -11Q0 -23 3 -38Q5 -46 11 -47Q18 -38 28 -38Q38 -39 44 -51L53 -48Q61 -39 74 -37Q93 -35 101 -27Q106 -21 103 -16Q86 -10 66 -10Q34 -9 4 -11z',C.wall],
+  ['M3 -38Q17 -32 20 -11L4 -11Q0 -23 3 -38z',C.sky],['M11 -47Q18 -38 28 -38Q38 -39 44 -51Q28 -53 11 -47z',C.back],
+  ['M89 -34Q80 -23 84 -11',0,.8],['M43 -28L57 -44M46 -25L68 -38M63 -21L79 -36',0,.9],[circ(42,-26,5.5),C.ink],[circ(62,-20,5),C.ink],
+  ['M95 -26h.1M92 -21h.1M97 -20h.1',0,1.3],
+  ['M3 -12Q1 -5 9 -5H34Q52 -4 71 -6Q91 -8 103 -16Q104 -19 103 -20Q88 -12 68 -12Q36 -10 3 -12z',C.ink]
+ ].map(([d,f,w])=>[d,f,w||1,x,y,k]);
+const O={ // [경로, 채움, 선굵기 배율], 글자는 ['#글자', 색, 크기, x, y]
   bicycle:[[circ(-61,-37,37),C.wall],[circ(61,-37,37),C.wall],[circ(-61,-37,33),0,.6],[circ(61,-37,33),0,.6],[spokes(-61,-37,33,8)+spokes(61,-37,33,8),0,.35],
     ['M-61 -37L-12 -34L-27 -88L-61 -37M-12 -34L41 -80M-27 -86L38 -92',0,2.6],['M36 -98L42 -76Q46 -58 61 -37',0,2.6],['M-27 -88L-31 -103',0,1.6],
     ['M-46 -105Q-30 -110 -15 -104L-30 -101z',C.ink],['M36 -98L34 -107L50 -109Q62 -106 57 -96Q54 -90 47 -92',0,1.7],[circ(-12,-34,9),C.sky],['M-12 -34L-3 -18M-8 -17H3',0,1.6]],
@@ -192,14 +201,14 @@ const O={ // [경로, 채움, 선굵기 배율]
     [rr(-62,-128,14,16),C.wall],[rr(-68,-138,26,10),C.wall],['M-62 -121l14 -3M-62 -116l14 -3',0,.6],['M36 -142l13 7v15l-13 8l-13 -8v-15z',C.wall],[circ(36,-127,6),C.back]],
   tires:[[0,-24,1],[1,-48,0],[-2,-72,0],[2,-96,1]].flatMap(([x,y,c])=>[[`M${x-72} ${y}h144a12 12 0 0 1 0 24h-144a12 12 0 0 1 0 -24z`,c?C.sky:C.wall],[Array.from({length:17},(_,i)=>`M${x-74+i*9} ${y+7}l5 5l-5 5`).join(''),0,.5]])
     .concat([[circ(34,-139,43),C.wall],[circ(34,-139,33),C.bg]]),
-  boxes:[[rr(-88,-40,104,40),C.wall],[rr(-92,-46,112,14),C.sky],[rr(-80,-84,100,38),C.wall],[rr(-84,-90,108,14),C.wall],[rr(-78,-118,64,28),C.wall],[rr(-81,-123,70,10),C.sky],
-    ['M34 0V-36Q36 -44 46 -42Q52 -26 66 -20Q90 -16 94 -8V0z',C.wall],['M34 -8H94',0,.8],['M50 -32l9 -5M56 -25l9 -5M64 -20l8 -5',0,1]]
+  // QUOC 상자 위와 옆에 클릿을 단 로드 슈즈 한 켤레
+  shoes:[[rr(-94,-46,118,46),C.wall],[rr(-98,-52,126,16),C.sky],['#QUOC',C.ink,25,-35,-9],[rr(-90,-94,112,42),C.wall],[rr(-94,-100,120,16),C.sky],['#QUOC',C.ink,25,-34,-59],...cleat(-86,-100,1),...cleat(8,0,.98)]
 };
-for(const k in O)O[k]=O[k].map(o=>[P(o[0]),o[1],o[2]||1]);
+for(const k in O)O[k]=O[k].map(o=>{if(o[0][0]==='#')return o;let p=P(o[0]);if(o[5]){const q=new Path2D();q.addPath(p,new DOMMatrix([o[5],0,0,o[5],o[3],o[4]]));p=q;}return[p,o[1],o[2]||1];});
 function sprite(name,x,y,z,w){
-  const o=O[name]||O.boxes,s=S(z)*w/200,px=S(z)*w; g.save(); g.translate(X(x,z),Y(y,z)); g.scale(s,s); g.lineJoin=g.lineCap='round'; g.strokeStyle=C.ink;
+  const o=O[name]||O.shoes,s=S(z)*w/200,px=S(z)*w; g.save(); g.translate(X(x,z),Y(y,z)); g.scale(s,s); g.lineJoin=g.lineCap='round'; g.strokeStyle=C.ink;
   const lw=clamp(px/150,.7,1.7)/s;
-  for(const [p,f,k] of o){if(f){g.fillStyle=f;g.fill(p);} if(k<.7&&px<70)continue; g.lineWidth=lw*k; g.stroke(p);} g.restore();
+  for(const [p,f,k,tx,ty] of o){if(p[0]==='#'){g.fillStyle=f;g.textAlign='center';g.textBaseline='alphabetic';g.font=`800 ${k}px "Pretendard Variable",Pretendard,sans-serif`;g.fillText(p.slice(1),tx,ty);continue;} if(f){g.fillStyle=f;g.fill(p);} if(k<.7&&px<70)continue; g.lineWidth=lw*k; g.stroke(p);} g.restore();
 }
 
 /* ---------- 강아지 ----------
