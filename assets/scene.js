@@ -155,14 +155,16 @@ function room(){
 /* ---------- 양쪽 랙과 할인 상자 ----------
    랙의 상자를 누르면 통로로 떨어지고, 뚜껑이 열리면서 data/deals.json 의 할인 상품이 나온다 */
 const deals=(data.deals||[]).slice(); deals.forEach(it=>{if(it.image){const im=new Image();im.onload=()=>{it.img=im;kick();};im.src=it.image;}});
-const CR={kraft:['#f3ead9','#e0d1b7','#fbf6ec','#a4957a','#cdbb9b'],white:['#fbfbfa','#e4e5e2','#ffffff','#96999b','#d3d5d2'],sky:['#aacedc','#8dbccd','#c6dfe8','#4f8499','#7fafc1']}; // 통로 쪽, 앞, 위, 선, 안쪽
-let RK=null, crates=[], bins={}, drops=[], aimDrop=null, hotC=null, moving=false, rv=0, opened=false, hintIn=2.2, queue=[];
+const CR={kraft:['#f3ead9','#e0d1b7','#fbf6ec','#a4957a','#cdbb9b'],white:['#fbfbfa','#e4e5e2','#ffffff','#96999b','#d3d5d2'],sky:['#82b9cd','#6fadc4','#aad2e0','#33748c','#5c9bb3']}; // sky는 블루 팔레트와 같은 뜻으로, 오프라인 전용 할인 // 통로 쪽, 앞, 위, 선, 안쪽
+let RK=null, crates=[], bins={}, drops=[], aimDrop=null, hotC=null, moving=false, rv=0, opened=false, hintIn=2.2; const queue={};
+const dealsOf=off=>deals.filter(i=>(i.channel==='offline')===off);
 function stock(){
   RK=tall?{x:4,dp:1.45,z0:12.6,n:4,bay:3,lv:[.3,2.5],top:4.6}:{x:10.5,dp:1.75,z0:3,n:8,bay:3,lv:[.3,2.4,4.5,6.6],top:8.7};
+  const both=dealsOf(true).length&&dealsOf(false).length,only=dealsOf(true).length?'sky':'kraft'; // 한쪽 상품만 있으면 그 색 상자만 둔다
   let s=tall?23:7; const r=()=>(s=(s*16807)%2147483647)/2147483647; crates=[];bins={};drops=[];aimDrop=hotC=null;rv++;
   for(const sd of[-1,1])for(let k=0;k<RK.n;k++)for(let l=0;l<RK.lv.length;l++){let u=.17;const list=bins[[sd,k,l]]=[];
     while(u<2.4){const L=tall?.9+r()*.6:.7+r()*.65,h=tall?.85+r()*.8:.65+r()*.95,t=r();if(u+L>2.86)break;
-      if(r()>.1){const c={sd,l,z0:RK.z0+k*RK.bay+u,z1:RK.z0+k*RK.bay+u+L,y:RK.lv[l],h,rec:.05+r()*.22,c:t<.16?'sky':t<.5?'white':'kraft',pct:r()<.34,o:0,to:0,out:false};list.push(c);crates.push(c);}
+      if(r()>.1){const c={sd,l,z0:RK.z0+k*RK.bay+u,z1:RK.z0+k*RK.bay+u+L,y:RK.lv[l],h,rec:.05+r()*.22,c:t<.2?(both?'sky':only):t<.5?(only==='sky'&&!both?'sky':'white'):both?'kraft':only,pct:r()<.34,o:0,to:0,out:false};list.push(c);crates.push(c);}
       u+=L+.07+r()*.13;}
     list.sort((a,b)=>b.z0-a.z0);}
 }
@@ -204,9 +206,10 @@ function openCrate(c){
   const live=drops.filter(d=>!d.gone),max=tall?2:4; if(live.length>=max)live[0].gone=.001;
   const zc=(c.z0+c.z1)/2,lo=tall?13.4:11.8,hi=tall?20.6:19.6,x=c.sd*(tall?3.05:7.1),used=drops.filter(d=>!d.gone&&d.c.sd===c.sd).map(d=>d.z);let z=clamp(zc,lo,hi);
   for(const o of[0,1.9,-1.9,3.8,-3.8,5.7,-5.7])if(z+o>=lo&&z+o<=hi&&used.every(u=>Math.abs(u-z-o)>1.7)){z+=o;break;}
-  if(!queue.length){queue=deals.slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}}
+  const off=c.c==='sky',qu=queue[off]=queue[off]&&queue[off].length?queue[off]:dealsOf(off); // 파란 상자에서는 오프라인 전용만
+  if(!qu.on){for(let i=qu.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qu[i],qu[j]]=[qu[j],qu[i]];}qu.on=true;}
   const fall=(KICK+Math.sqrt(KICK*KICK+2*GR*c.y))/GR;
-  drops.push({c,it:queue.pop(),t:0,fall,land:SLIDE+fall,x,z,zc,w:tall?1.2:1.35,h:tall?.82:.92,d:tall?1:1.1,turn:c.y>2?-c.sd*Math.PI*2:0,pop:0,flap:0,gone:0,puff:null});
+  drops.push({c,it:qu.pop(),t:0,fall,land:SLIDE+fall,x,z,zc,w:tall?1.2:1.35,h:tall?.82:.92,d:tall?1:1.1,turn:c.y>2?-c.sd*Math.PI*2:0,pop:0,flap:0,gone:0,puff:null});
   c.out=true;c.o=c.to=0;rv++;kick();
 }
 function crateStep(dt){
@@ -269,7 +272,7 @@ function enterBox(){
   quest={ph:'run',t:0}; body.classList.add('dive'); dog.bark=null; dog.band=false; if(document.activeElement===mystery)mystery.blur();
   const x=-2,z=QB.z-2.7; if(calm.matches){snapshot();dog.x=x-1.6;dog.z=z;} dogTo(route(dog.x,dog.z,x,z),Math.max(4,Math.hypot(dog.x-x,dog.z-z)/1.75),1); kick();
 }
-function leaveBox(){if(!quest||quest.ph!=='play')return;quest.ph='out';quest.t=0;quest.game=null;last=performance.now();kick();}
+function leaveBox(){if(!quest||quest.ph!=='play')return;quest.ph='out';quest.t=0;quest.game=null;last=performance.now();size();}
 function dropBox(){if(!quest)return;if(quest.game)quest.game.kill();quest=null;dive=qflap=0;dog.y=0;body.classList.remove('dive');[dog.x,dog.z]=home();dog.to=[];dog.mode='sit';dog.t=0;qwait=8;}
 function questStep(dt){
   if(!quest){if(qhop>0){qhop=Math.max(0,qhop-dt);return true;}if(open===1&&!going&&place==='main'&&near<.01&&!calm.matches&&(qwait-=dt)<0){qwait=6.5;qhop=1;return true;}return false;}
@@ -683,7 +686,7 @@ function pick(i){
 }
 let q0=2,slow=0;
 function pace(ms){if(!going&&!quest&&dog.mode!=='walk'&&!(drifting()&&walk<.6)){slow=0;return;}slow=ms>42&&ms<1000?slow+1:Math.max(0,slow-1);if(slow>7&&q0>.75){q0=q0>1&&(devicePixelRatio||1)>1?1:.75;slow=0;size();}}
-function size(){const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;const vv=window.visualViewport;V=(vv&&vv.scale<1.02?Math.min(H,vv.height):H)-(parseFloat(getComputedStyle(root).getPropertyValue('--sb'))||0);const was=tall;tall=W<H;if(!RK||was!==tall){if(sel>=items.length)pick(-1);stock();}ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();seeCard();if(beds.length||snowKey)resetSnow();kick();}
+function size(){if(quest&&quest.ph==='play')return;const r=Math.min(devicePixelRatio||1,q0);W=innerWidth;H=innerHeight;const vv=window.visualViewport;V=(vv&&vv.scale<1.02?Math.min(H,vv.height):H)-(parseFloat(getComputedStyle(root).getPropertyValue('--sb'))||0);const was=tall;tall=W<H;if(!RK||was!==tall){if(sel>=items.length)pick(-1);stock();}ND.w=tall?3.1:3.6;if(dog.z<0&&dog.mode!=='walk')dog.x=bed()[0];cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);pos=spots();seeCard();if(beds.length||snowKey)resetSnow();kick();}
 
 const mark=u=>{try{history.pushState(null,'',u);}catch(e){}};
 const enterGarage=()=>{if(going||open>0)return;focusIn=keys;if(location.hash!=='#open')mark('#open');go(1);};

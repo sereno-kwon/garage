@@ -1,16 +1,5 @@
 {
-  "sample": true,
+  "api": "",
   "seconds": 30,
-  "steps": [
-    {"coins": 10, "percent": 1, "code": "", "url": ""},
-    {"coins": 20, "percent": 2, "code": "", "url": ""},
-    {"coins": 30, "percent": 3, "code": "", "url": ""},
-    {"coins": 40, "percent": 4, "code": "", "url": ""},
-    {"coins": 50, "percent": 5, "code": "", "url": ""},
-    {"coins": 60, "percent": 6, "code": "", "url": ""},
-    {"coins": 70, "percent": 7, "code": "", "url": ""},
-    {"coins": 80, "percent": 8, "code": "", "url": ""},
-    {"coins": 90, "percent": 9, "code": "", "url": ""},
-    {"coins": 100, "percent": 10, "code": "", "url": ""}
-  ]
+  "prize": "이번 주 1위는 루비워크샵 쇼룸에 오시면 그 주의 특별한 선물을 드립니다."
 }

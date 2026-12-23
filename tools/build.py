@@ -18,7 +18,7 @@ for i in deal['items']:
     else:
         assert 0 < i['now'] < i['was'], f"{i['name']}: 판매가가 정가보다 낮아야 합니다"
         i.update(pct=int((i['was']-i['now'])*100/i['was']), before=won(i['was']), price=won(i['now'])); i['rate'] = f"{i['pct']}%"
-d['game'] = json.loads((R/'data/game.json').read_text()); d['game']['steps'].sort(key=lambda s: s['coins'])
+d['game'] = json.loads((R/'data/game.json').read_text())
 deal['items'].sort(key=lambda i: -i.get('pct', 0)); d['deals'] = deal['items']
 sale = '' if deal['sample'] else '''  <section class="sale" aria-label="할인 상자 상품">
     <h2>할인 상자</h2>
@@ -92,7 +92,6 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
     <div class="papers">
 {papers}
     </div>
-    <p class="credit">날씨 효과: <a href="https://www.met.no/en">MET Norway</a> 예보 (CC BY 4.0), 서울 반포 기준</p>
   </section>
   <section id="card" aria-live="polite">
     <p class="tag" hidden>오프라인 전용</p><p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>
@@ -100,6 +99,7 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
     <div class="acts"><a href="{e(d['store'])}">스마트스토어에서 보기</a><button type="button" class="back">창고로 돌아가기</button></div>
   </section>
   <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="{e(d['store'])}">루비개러지 스마트스토어</a></div>
+  <a class="skip" href="credits.html">출처 안내</a>
 </main>
 <script type="application/json" id="week">{js(d)}</script>
 <script src="assets/scene.js?v={v}" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp" data-game="assets/game.js?v={v}"></script>

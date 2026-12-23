@@ -44,6 +44,13 @@ with sync_playwright() as p:
         g.click('#mystery'); ok(f'{name}: 물음표 상자에서 게임 시작', wait('#game')); g.wait_for_timeout(2200)
         for _ in range(3): g.keyboard.press(' '); g.wait_for_timeout(500)
         shot('6-game'); ok(f'{name}: 시간이 가고 코인이 모임', int(g.text_content('#game .time b')) < 30 and int(g.text_content('#game .got b')) > 0, g.text_content('#game .got b'))
+        if name in ('pc', 'phone-short'):   # 끝까지 해 보고 이름 남기기
+            for _ in range(34):
+                if g.is_visible('#game .end'): break
+                g.keyboard.press(' '); g.wait_for_timeout(1000)
+            g.wait_for_timeout(400); shot('7-end')
+            if g.is_visible('#gname'):
+                g.fill('#gname', '도도'); g.click('#game form button'); g.wait_for_timeout(700); ok(f'{name}: 이름을 남기면 순위에 오름', '도도' in g.inner_text('#game .board')); shot('8-rank')
         g.keyboard.press('Escape'); ok(f'{name}: 창고로 돌아옴', wait('body.in:not(.dive)') and not g.query_selector('#game')); g.wait_for_timeout(500)
         g.click('#close'); ok(f'{name}: 셔터 닫힘', wait('body.shut'))
         g.click('#ndoor'); ok(f'{name}: 공지사항', wait('body.board')); g.wait_for_timeout(600); shot('5-notice')
