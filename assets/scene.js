@@ -77,11 +77,10 @@ function facade(){
   lines([[[-a,.7,0],[-d-.25,.7,0]],[[d+.25,.7,0],[ndx()-.16,.7,0]],[[ndx()+ND.w+.16,.7,0],[a,.7,0]]],C.soft,1);
   // 고창
   if(!tall)for(const s of[-1,1]){const x1=s<0?-a+2.4:d+2.6,x2=s<0?-d-2.6:a-2.4;rect(x1,B.h-3.6,x2,B.h-2.2,0,C.back,C.ink,1);const m=[];for(let i=1;i<6;i++){const x=lerp(x1,x2,i/6);m.push([[x,B.h-3.6,0],[x,B.h-2.2,0]]);}lines(m,C.soft,1);}
-  // 공지사항 문: 문틀, 등, 벽에 쓴 글자
+  // 공지사항 문: 문틀, 간판과 같은 서체의 notice
   const px=ndx(),pw=ND.w,ph=ND.h; rect(px-.16,0,px,ph+.16,0,C.wall,C.ink,1);rect(px+pw,0,px+pw+.16,ph+.16,0,C.wall,C.ink,1);rect(px-.16,ph,px+pw+.16,ph+.16,0,C.wall,C.ink,1);
-  g.fillStyle=C.ink;g.textBaseline='alphabetic';
-  {const s=S(0),f=tall?Math.max(11.5,.78*s):.98*s;g.font=`700 ${f}px "Pretendard Variable",Pretendard,sans-serif`;try{g.letterSpacing=(-.03*f)+'px';}catch(e){}
-   if(tall){g.textAlign='center';g.fillText('공지사항',X(px+pw/2,0),Y(ph+.85,0));}else{g.textAlign='left';g.fillText('공지사항',X(px+pw+.7,0),Y(2.15,0));}try{g.letterSpacing='0px';}catch(e){}}
+  {const f=Math.max(tall?12.5:0,(tall?.98:1.15)*S(0));g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='alphabetic';g.font=`800 ${f}px "Pretendard Variable",Pretendard,sans-serif`;try{g.letterSpacing=(-.05*f)+'px';}catch(e){}
+   g.fillText('notice',X(px-.16,0),Y(ph+.16+.66*(tall?.98:1.15),0));try{g.letterSpacing='0px';}catch(e){}}
   // 윤곽, 지붕
   rect(-a,0,a,B.h,0,null,C.ink,1.25);
   rect(-a-.35,B.h,a+.35,B.h+.3,0,C.wall,C.ink,1.25);
@@ -369,7 +368,7 @@ function scene(){
   }
   // HTML 위치 맞춤
   if(!door.hidden){const s=S(0);Object.assign(door.style,{left:X(-D.w/2,0)+'px',top:Y(D.h,0)+'px',width:D.w*s+'px',height:D.h*s+'px'});
-    Object.assign(ndoor.style,tall?{left:X(ndx()-.5,0)+'px',top:Y(ND.h+2,0)+'px',width:(ND.w+1)*s+'px',height:(ND.h+2)*s+'px'}:{left:X(ndx()-.2,0)+'px',top:Y(ND.h+.2,0)+'px',width:(ND.w+5.2)*s+'px',height:(ND.h+.2)*s+'px'});}
+    Object.assign(ndoor.style,{left:X(ndx()-.4,0)+'px',top:Y(ND.h+2,0)+'px',width:(ND.w+.8)*s+'px',height:(ND.h+2)*s+'px'});}
   if(place==='notice'&&walk>.9){const b=boardBox(),e=.07,x=X(b.x1+e,NR.z),y=Y(b.y2-e,NR.z);Object.assign(notes.style,{left:x+'px',top:y+'px',width:X(b.x2-e,NR.z)-x+'px',height:Y(b.y1+e,NR.z)-y+'px'});}
   if(place==='main'&&walk>.9&&near<.5)lis.forEach((li,i)=>{const [x,z]=pos[i],zf=z-PAL.d/2-.2,s=S(zf),b=li.firstElementChild,top=Y(items[i].img?2.3:1.75,z),bot=Y(0,zf);
     li.style.transform=`translate(${X(x,zf)}px,${top}px)`;b.style.width=PAL.w*s+'px';b.style.height=(bot-top+(W>600?44:25))+'px';li.style.zIndex=100-Math.round(z);});
@@ -463,7 +462,7 @@ setSky({season:pick1('season',['spring','summer','autumn','winter'])||seasonNow(
 window.rubiSky=setSky;
 toBed();
 if(location.hash==='#open')go(1,true); if(location.hash==='#notice')go(1,true,'notice');
-const fonts=()=>{if(!document.fonts||!document.fonts.load)return;['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"','700 20px "Pretendard Variable"'].forEach(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 공지사항 z').then(kick,()=>{}));};
+const fonts=()=>{if(!document.fonts||!document.fonts.load)return;['800 40px "Pretendard Variable"','600 20px "Pretendard Variable"','700 20px "Pretendard Variable"'].forEach(f=>document.fonts.load(f,'rubi garage Week 0123456789 오프라인 전용 notice z').then(kick,()=>{}));};
 fonts(); const css=document.getElementById('font'); if(css)css.addEventListener('load',fonts);
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',kick);
 window.rubiReady=true; root.className='js';

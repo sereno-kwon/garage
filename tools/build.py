@@ -72,7 +72,7 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
     </ol>
   </section>
   <section id="notice" aria-label="공지사항">
-    <h2>공지사항</h2>
+    <h2 aria-label="공지사항">notice</h2>
     <div class="papers">
 {papers}
     </div>

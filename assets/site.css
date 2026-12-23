@@ -63,7 +63,7 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 @media(max-aspect-ratio:1/1){#card{left:0;right:0;width:auto;top:auto;bottom:0;display:block;padding:20px 24px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-left:0;border-top:1px solid var(--ink)}#card h2{font-size:27px;margin-bottom:8px}#card .tag{margin-bottom:10px}#card .shop{margin-top:12px;padding-top:10px}#card .acts{margin-top:14px}}
 
 /* 공지사항 게시판: 자리는 scene.js가 벽의 게시판에 맞춘다 */
-#notice h2{font-size:26px;font-weight:700;letter-spacing:-.045em;line-height:1.2}
+#notice h2{font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1.1}
 #notice h3{margin:4px 0 8px;font-size:17px;font-weight:700;letter-spacing:-.035em;line-height:1.4;text-wrap:balance}
 #notice time{font-size:13px;color:var(--muted)}
 #notice article p{text-wrap:pretty}
@@ -76,6 +76,6 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 .js #notice article:nth-child(3n+1){transform:rotate(-.5deg)}
 .js #notice article:nth-child(3n){transform:rotate(.6deg)}
 .js #notice article::before{content:"";position:absolute;left:50%;top:-7px;width:13px;height:13px;margin-left:-7px;border-radius:50%;background:#4a95af;border:1px solid var(--ink)}
-@media(max-width:600px){.js #notice{padding:18px 16px 26px}#notice h2{font-size:22px}.js #notice .papers{gap:22px;margin-top:20px}.js #notice article{padding:22px 16px 18px}}
+@media(max-width:600px){.js #notice{padding:18px 16px 26px}#notice h2{font-size:28px}.js #notice .papers{gap:22px;margin-top:20px}.js #notice article{padding:22px 16px 18px}}
 html:not(.js) #notice{margin-top:40px}
 html:not(.js) #notice article{padding:20px 0;border-top:1px solid var(--line)}
