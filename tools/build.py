@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """data/week.json, data/products.json, data/deals.json, data/game.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
-import json, datetime, pathlib, hashlib
+import collections, json, datetime, pathlib, hashlib
 from html import escape as e
 R = pathlib.Path(__file__).resolve().parent.parent
 d = json.loads((R/'data/week.json').read_text())
@@ -13,21 +13,28 @@ link = lambda i: S['url'] if off(i) else i.get('url') or d['store']
 won = lambda n: f'{n:,}원'
 # 상품: 이름, 정가(was), 판매가(now)는 data/products.json 한곳에만 적고, 할인율은 여기서 계산한다
 pro = json.loads((R/'data/products.json').read_text()); at = datetime.date.fromisoformat(pro['checked']); P = {}
-def rate(i):
+def rate(i):                      # 정가가 없는 상품(세컨핸즈 등)은 판매가만 보여 준다
+    i['price'] = won(i['now']); i['pct'] = 0
+    if 'was' not in i: return i
     assert 0 < i['now'] < i['was'], f"{i['name']}: 판매가가 정가보다 낮아야 합니다"
-    i.update(pct=(i['was']-i['now'])*100//i['was'], before=won(i['was']), price=won(i['now'])); i['rate'] = f"{i['pct']}%"; return i
+    i.update(pct=(i['was']-i['now'])*100//i['was'], before=won(i['was'])); i['rate'] = f"{i['pct']}%"; return i
 for i in pro['items']:
     assert i['id'] not in P, f"{i['id']}: 같은 상품이 두 번 있습니다"
     i.setdefault('url', f"{d['store']}/products/{i['id']}"); i.setdefault('image', f"images/goods/{i['id']}.webp")
     assert (R/i['image']).exists(), f"{i['image']}: 사진이 없습니다"
     P[i['id']] = rate(i)
 for i in d['items']: i['list'] = [P[k] for k in i.pop('products', []) if not P[k].get('sold')]
-row = lambda i: f'''<li><a href="{e(i['url'])}"><img src="{e(i['image'])}" alt="" width="72" height="72" loading="lazy" decoding="async"><span><b>{e(i['name'])}</b><span class="p"><strong>{i['rate']}</strong> {i['price']} <s>{i['before']}</s></span>{f"<em>{e(i['tag'])}</em>" if i.get('tag') else ''}</span></a></li>'''
-rows = lambda i: f'''<ul class="list" aria-label="{e(i['name'])} 상품">{''.join(map(row, i['list']))}</ul><p class="asof">누르면 스마트스토어가 열립니다. {at.month}월 {at.day}일 가격입니다.</p>''' if i['list'] else ''
+row = lambda i, k='': f'''<li{f' data-k="{e(k)}"' if k else ''}><a href="{e(i['url'])}"><img src="{e(i['image'])}" alt="" width="72" height="72" loading="lazy" decoding="async"><span><b>{e(i['name'])}</b><span class="p">{f"<strong>{i['rate']}</strong> {i['price']} <s>{i['before']}</s>" if 'rate' in i else i['price']}</span>{f"<em>{e(i['tag'])}</em>" if i.get('tag') else ''}</span></a></li>'''
+# 상품이 많은 팔레트(20개 초과)는 브랜드별로 골라 볼 수 있게 표시해 둔다. 5개가 안 되는 브랜드는 "그 외"
+def many(l):
+    n = collections.Counter(i.get('brand') for i in l); b = lambda i: i['brand'] if i.get('brand') and n[i['brand']] >= 5 else '그 외'
+    return ''.join(row(i, b(i) if len(l) > 20 else '') for i in l)
+rows = lambda i: f'''<ul class="list" aria-label="{e(i['name'])} 상품">{many(i['list'])}</ul><p class="asof">누르면 스마트스토어가 열립니다. {at.month}월 {at.day}일 가격입니다.</p>''' if i['list'] else ''
 # 할인 상자: 할인율이 min 이상인 온라인 상품과, 파란 상자에서 나오는 오프라인 전용 할인
 deal = json.loads((R/'data/deals.json').read_text())
-hot = sorted((i for i in P.values() if i['pct'] >= deal['min'] and not i.get('sold')), key=lambda i: -i['pct'])
-d['deals'] = [{'name': i['name'], 'note': i['corner'], 'desc': i.get('tag', ''), 'rate': i['rate'], 'before': i['before'], 'price': i['price'], 'url': i['url'], 'image': i['image']} for i in hot] \
+least = {j['id']: deal.get('minBy', {}).get(i['id'], deal['min']) for i in d['items'] for j in i['list']}   # 팔레트마다 기준을 달리할 수 있다
+hot = sorted((i for i in P.values() if i['pct'] >= least.get(i['id'], deal['min']) and not i.get('sold')), key=lambda i: -i['pct'])
+d['deals'] = [{'name': i['name'], 'note': i['corner'], 'desc': '' if i['corner'].startswith(i.get('tag', '-')) else i.get('tag', ''), 'rate': i['rate'], 'before': i['before'], 'price': i['price'], 'url': i['url'], 'image': i['image']} for i in hot] \
            + [(rate(i) if 'was' in i else i) | {'channel': 'offline'} for i in deal['offline']]
 d['game'] = json.loads((R/'data/game.json').read_text())
 sale = '''  <section class="sale" aria-label="할인 상자 상품">

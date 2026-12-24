@@ -156,12 +156,20 @@ ul{margin:0;padding:0;list-style:none}
 #card .list a:hover b,#card .list a:focus-visible b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 #card .list a:focus-visible{outline-offset:-2px}
 #card .asof{margin-top:10px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.kinds button{flex:none;min-height:34px;padding:0 10px;font-size:14px;border:1px solid var(--line);white-space:nowrap}
+.kinds i{font-style:normal;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kinds button:hover{border-color:var(--ink)}
+.kinds button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.kinds [aria-pressed=true] i{color:inherit}
 #card.many .acts{margin-top:10px}
 #card.many .acts a{display:none}
 #card.many .d+.price+.goods{margin-top:14px}
 @media(max-aspect-ratio:1/1){#card.many{padding-left:0;padding-right:0}#card.many>:not(.goods){margin-left:24px;margin-right:24px}#card.many h2{margin-bottom:2px}#card .goods{margin-top:12px}
 #card .list{display:grid;grid-auto-flow:column;grid-auto-columns:min(296px,80vw);gap:12px 16px;overflow:auto hidden;border:0;padding:0 24px 2px;scroll-padding:0 24px;scroll-snap-type:x proximity;scrollbar-width:none}#card .list::-webkit-scrollbar{display:none}
 #card .list li{scroll-snap-align:start}#card .list li+li{border-top:0}#card .list a{padding:0;align-items:start}#card .list b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35}#card .asof{margin:10px 24px 0}#card.many .acts{margin-top:2px;margin-bottom:-6px}}
+@media(max-aspect-ratio:1/1){.kinds{flex-wrap:nowrap;overflow:auto hidden;overscroll-behavior:contain;padding:0 24px;margin-bottom:12px;scrollbar-width:none}.kinds::-webkit-scrollbar{display:none}.kinds button{min-height:36px}}
+@media(max-aspect-ratio:1/1) and (max-height:739px){#card.sorted .d{display:none}#card.sorted .goods{margin-top:8px}}
 @media(max-aspect-ratio:1/1) and (min-height:740px){#card .list{grid-template-rows:auto auto}}
 html:not(.js) .list li{padding:10px 0}
 

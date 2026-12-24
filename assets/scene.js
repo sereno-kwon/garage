@@ -154,8 +154,8 @@ function room(){
 }
 /* ---------- 양쪽 랙과 할인 상자 ----------
    랙의 상자를 누르면 통로로 떨어지고, 뚜껑이 열리면서 data/deals.json 의 할인 상품이 나온다 */
-const deals=(data.deals||[]).slice(); // 사진은 셔터를 연 뒤에 불러온다
-const loadDeals=()=>{if(loadDeals.on)return;loadDeals.on=true;deals.forEach(it=>{if(it.image){const im=new Image();im.onload=()=>{it.img=im;kick();};im.src=it.image;}});};
+const deals=(data.deals||[]).slice(); // 사진은 상자를 열 때, 다음 것까지만 불러온다
+const need=it=>{if(!it||!it.image||it.asked)return;it.asked=true;const im=new Image();im.onload=()=>{it.img=im;kick();};im.onerror=()=>{it.asked=false;};im.src=it.image;};
 const CR={kraft:['#f3ead9','#e0d1b7','#fbf6ec','#a4957a','#cdbb9b'],white:['#fbfbfa','#e4e5e2','#ffffff','#96999b','#d3d5d2'],sky:['#82b9cd','#6fadc4','#aad2e0','#33748c','#5c9bb3']}; // sky는 블루 팔레트와 같은 뜻으로, 오프라인 전용 할인 // 통로 쪽, 앞, 위, 선, 안쪽
 let RK=null, crates=[], bins={}, drops=[], aimDrop=null, hotC=null, moving=false, rv=0, opened=false, hintIn=2.2; const queue={};
 const dealsOf=off=>deals.filter(i=>(i.channel==='offline')===off);
@@ -210,7 +210,8 @@ function openCrate(c){
   const off=c.c==='sky',qu=queue[off]=queue[off]&&queue[off].length?queue[off]:dealsOf(off); // 파란 상자에서는 오프라인 전용만
   if(!qu.on){for(let i=qu.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qu[i],qu[j]]=[qu[j],qu[i]];}qu.on=true;}
   const fall=(KICK+Math.sqrt(KICK*KICK+2*GR*c.y))/GR;
-  drops.push({c,it:qu.pop(),t:0,fall,land:SLIDE+fall,x,z,zc,w:tall?1.2:1.35,h:tall?.82:.92,d:tall?1:1.1,turn:c.y>2?-c.sd*Math.PI*2:0,pop:0,flap:0,gone:0,puff:null});
+  const it=qu.pop(); need(it);need(qu[qu.length-1]);
+  drops.push({c,it,t:0,fall,land:SLIDE+fall,x,z,zc,w:tall?1.2:1.35,h:tall?.82:.92,d:tall?1:1.1,turn:c.y>2?-c.sd*Math.PI*2:0,pop:0,flap:0,gone:0,puff:null});
   c.out=true;c.o=c.to=0;rv++;kick();
 }
 function crateStep(dt){
@@ -681,7 +682,7 @@ addEventListener('pointerdown',()=>{keys=false;},true);
 addEventListener('keydown',e=>{if(['Tab','Enter',' '].includes(e.key))keys=true;},true);
 function go(dir,now,where){
   dropBox();
-  peekTo=ajarTo=0; if(dir>0){place=where||'main';if(place==='main')loadDeals();closeBtn.textContent=place==='notice'?'밖으로 나가기':'셔터 내리기';} clearTimeout(nudge); pick(-1);
+  peekTo=ajarTo=0; if(dir>0){place=where||'main';closeBtn.textContent=place==='notice'?'밖으로 나가기':'셔터 내리기';} clearTimeout(nudge); pick(-1);
   if(now){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=place==='notice'?-1:1;dog.mode='sit';dog.t=0;}else toBed();
     open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
   if(dir<0)body.classList.remove('in','board'); else{door.hidden=ndoor.hidden=true;body.classList.remove('shut');}
@@ -697,8 +698,15 @@ function go(dir,now,where){
 // 팔레트에 딸린 상품 목록을 설명 칸으로 옮겨 담는다
 const goods=card.querySelector('.goods');
 function fill(li){
-  const has=li?[...li.querySelectorAll('.more .list,.more .asof')]:[]; goods.replaceChildren(...has.map(n=>n.cloneNode(true))); goods.hidden=!has.length; card.classList.toggle('many',!!has.length);
-  const l=goods.querySelector('.list'); if(l){l.scrollTop=l.scrollLeft=0;}
+  const has=li?[...li.querySelectorAll('.more .list,.more .asof')]:[]; goods.replaceChildren(...has.map(n=>n.cloneNode(true))); goods.hidden=!has.length; card.classList.toggle('many',!!has.length); card.classList.toggle('sorted',has.length>0&&!!li.querySelector('[data-k]'));
+  const l=goods.querySelector('.list'); if(!l)return; l.scrollTop=l.scrollLeft=0;
+  const rows=[...l.children],n=new Map(); rows.forEach(r=>{const k=r.dataset.k;if(k)n.set(k,(n.get(k)||0)+1);}); if(!n.size)return;
+  // 브랜드 버튼. "그 외"는 맨 뒤에 둔다
+  const rest=n.get('그 외'); if(rest){n.delete('그 외');n.set('그 외',rest);}
+  const bar=document.createElement('div'); bar.className='kinds';bar.setAttribute('role','group');bar.setAttribute('aria-label','브랜드별로 보기');
+  for(const [k,c] of[['전체',rows.length],...n]){const b=document.createElement('button');b.type='button';b.append(k+' ');const i=document.createElement('i');i.textContent=c;b.append(i);b.setAttribute('aria-pressed',k==='전체');
+    b.onclick=()=>{for(const o of bar.children)o.setAttribute('aria-pressed',o===b);rows.forEach(r=>{r.hidden=k!=='전체'&&r.dataset.k!==k;});l.scrollTop=l.scrollLeft=0;bar.scrollTo({left:b.offsetLeft-(bar.clientWidth-b.offsetWidth)/2,behavior:calm.matches?'auto':'smooth'});};bar.append(b);}
+  goods.prepend(bar);
 }
 function pick(i){
   const prev=sel,d=typeof i==='object'?i:null,inside=body.classList.contains('in'),n=items.length; sel=d?n:i;

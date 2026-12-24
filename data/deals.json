@@ -1,5 +1,8 @@
 {
   "min": 30,
+  "minBy": {
+    "drawers": 50
+  },
   "offline": [
     {
       "name": "쇼룸에서만 만나는 할인",
