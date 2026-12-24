@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""data/week.json, data/deals.json, data/game.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
+"""data/week.json, data/products.json, data/deals.json, data/game.json, data/notice.json 으로 index.html, sitemap.xml 을 만듭니다."""
 import json, datetime, pathlib, hashlib
 from html import escape as e
 R = pathlib.Path(__file__).resolve().parent.parent
@@ -9,21 +9,31 @@ end = day + datetime.timedelta(days=6)
 v = hashlib.md5(b''.join((R/'assets'/f).read_bytes() for f in ('site.css', 'scene.js', 'game.js'))).hexdigest()[:8]
 S = d['shop']
 off = lambda i: i.get('channel') == 'offline'
-link = lambda i: S['url'] if off(i) else i['url'] or d['store']
-# 할인 상자: 할인율은 정가(was)와 판매가(now)로 계산한다
-deal = json.loads((R/'data/deals.json').read_text()); won = lambda n: f'{n:,}원'
-for i in deal['items']:
-    if deal['sample']:
-        i.update(rate='00%', before='000,000원', price='000,000원')
-    else:
-        assert 0 < i['now'] < i['was'], f"{i['name']}: 판매가가 정가보다 낮아야 합니다"
-        i.update(pct=int((i['was']-i['now'])*100/i['was']), before=won(i['was']), price=won(i['now'])); i['rate'] = f"{i['pct']}%"
+link = lambda i: S['url'] if off(i) else i.get('url') or d['store']
+won = lambda n: f'{n:,}원'
+# 상품: 이름, 정가(was), 판매가(now)는 data/products.json 한곳에만 적고, 할인율은 여기서 계산한다
+pro = json.loads((R/'data/products.json').read_text()); at = datetime.date.fromisoformat(pro['checked']); P = {}
+def rate(i):
+    assert 0 < i['now'] < i['was'], f"{i['name']}: 판매가가 정가보다 낮아야 합니다"
+    i.update(pct=(i['was']-i['now'])*100//i['was'], before=won(i['was']), price=won(i['now'])); i['rate'] = f"{i['pct']}%"; return i
+for i in pro['items']:
+    assert i['id'] not in P, f"{i['id']}: 같은 상품이 두 번 있습니다"
+    i.setdefault('url', f"{d['store']}/products/{i['id']}"); i.setdefault('image', f"images/goods/{i['id']}.webp")
+    assert (R/i['image']).exists(), f"{i['image']}: 사진이 없습니다"
+    P[i['id']] = rate(i)
+for i in d['items']: i['list'] = [P[k] for k in i.pop('products', []) if not P[k].get('sold')]
+row = lambda i: f'''<li><a href="{e(i['url'])}"><img src="{e(i['image'])}" alt="" width="72" height="72" loading="lazy" decoding="async"><span><b>{e(i['name'])}</b><span class="p"><strong>{i['rate']}</strong> {i['price']} <s>{i['before']}</s></span>{f"<em>{e(i['tag'])}</em>" if i.get('tag') else ''}</span></a></li>'''
+rows = lambda i: f'''<ul class="list" aria-label="{e(i['name'])} 상품">{''.join(map(row, i['list']))}</ul><p class="asof">누르면 스마트스토어가 열립니다. {at.month}월 {at.day}일 가격입니다.</p>''' if i['list'] else ''
+# 할인 상자: 할인율이 min 이상인 온라인 상품과, 파란 상자에서 나오는 오프라인 전용 할인
+deal = json.loads((R/'data/deals.json').read_text())
+hot = sorted((i for i in P.values() if i['pct'] >= deal['min'] and not i.get('sold')), key=lambda i: -i['pct'])
+d['deals'] = [{'name': i['name'], 'note': i['corner'], 'desc': i.get('tag', ''), 'rate': i['rate'], 'before': i['before'], 'price': i['price'], 'url': i['url'], 'image': i['image']} for i in hot] \
+           + [(rate(i) if 'was' in i else i) | {'channel': 'offline'} for i in deal['offline']]
 d['game'] = json.loads((R/'data/game.json').read_text())
-deal['items'].sort(key=lambda i: -i.get('pct', 0)); d['deals'] = deal['items']
-sale = '' if deal['sample'] else '''  <section class="sale" aria-label="할인 상자 상품">
+sale = '''  <section class="sale" aria-label="할인 상자 상품">
     <h2>할인 상자</h2>
     <ul>
-''' + '\n'.join(f'''      <li><b>{e(i['name'])}</b> {i['rate']} 할인 <s>{i['before']}</s> {i['price']} <a href="{e(link(i))}">{'매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a></li>''' for i in deal['items']) + '\n    </ul>\n  </section>\n'
+''' + '\n'.join(f'''      <li><b>{e(i['name'])}</b> {i['rate']} 할인 <s>{i['before']}</s> {i['price']} <a href="{e(link(i))}">{'매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a></li>''' for i in d['deals'] if 'rate' in i) + '\n    </ul>\n  </section>\n'
 names = ', '.join(i['name'] for i in d['items'])
 T = '루비개러지 | Rubi Garage'
 D = '루비개러지는 루비워크샵의 조금 다른 공간입니다. 창고의 셔터를 열면 이번 주 하이라이트 제품이 팔레트 위에 놓여 있습니다. 시즌이 지났거나 단종된 자전거 부품과 용품, 아직 더 탈 수 있는 자전거를 소개합니다.'
@@ -34,11 +44,12 @@ ld = {"@context": "https://schema.org", "@graph": [
    "parentOrganization": {"@type": "BicycleStore", "@id": "https://rubiworkshop.com/#store", "name": "루비워크샵", "alternateName": "Rubi Workshop", "url": "https://rubiworkshop.com/", "telephone": "1551-5320",
      "address": {"@type": "PostalAddress", "streetAddress": "신반포로 320 루비빌딩", "addressLocality": "서초구", "addressRegion": "서울", "addressCountry": "KR"}}}]}
 if not d.get('sample'):
-    ld['@graph'].append({"@type": "ItemList", "name": f"{day.month}월 {day.day}일 주 하이라이트", "itemListElement": [{"@type": "ListItem", "position": n, "name": i['name'], "url": link(i)} for n, i in enumerate(d['items'], 1)]})
+    ld['@graph'].append({"@type": "ItemList", "name": f"{day.month}월 {day.day}일 주 하이라이트", "itemListElement": [{"@type": "ListItem", "position": n, "name": i['name'], "url": link(i)} for n, i in enumerate([j for i in d['items'] for j in i['list'] or [i]], 1)]})
 notes = json.loads((R/'data/notice.json').read_text())
 papers = '\n'.join(f'''      <article><time datetime="{e(n['date'])}">{e(n['date'].replace('-', '. '))}</time><h3>{e(n['title'])}</h3>{''.join(f'<p>{e(x)}</p>' for x in n['body'])}</article>''' for n in notes)
 js = lambda o: json.dumps(o, ensure_ascii=False).replace('<', '\\u003c')
-lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''}><button type="button"><b>{e(i['name'])}</b><small>{e(i['note'])}</small>{'<span class="sr">오프라인 전용</span>' if off(i) else ''}</button><div class="more"><p>{e(i['desc'])}</p><a href="{e(link(i))}">{'오프라인 전용, 매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a></div></li>''' for i in d['items'])
+slim = lambda i: {k: v for k, v in i.items() if k != 'list'} | {'count': len(i['list'])}
+lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''}><button type="button"><b>{e(i['name'])}</b><small>{e(i['note'])}</small>{'<span class="sr">오프라인 전용</span>' if off(i) else ''}</button><div class="more"><p>{e(i['desc'])}</p>{rows(i) or f'''<a href="{e(link(i))}">{'오프라인 전용, 매장 안내 보기' if off(i) else '스마트스토어에서 보기'}</a>'''}</div></li>''' for i in d['items'])
 (R/'index.html').write_text(f'''<!doctype html>
 <html lang="ko">
 <head>
@@ -95,13 +106,14 @@ lis = '\n'.join(f'''      <li id="{e(i['id'])}"{' class="off"' if off(i) else ''
   </section>
   <section id="card" aria-live="polite">
     <p class="tag" hidden>오프라인 전용</p><p class="n"></p><h2></h2><p class="d"></p><p class="price" hidden></p>
+    <div class="goods" aria-live="off" hidden></div>
     <p class="shop" hidden><b>{e(S['name'])}에서 만나보실 수 있습니다</b><span>{e(S['address'])}</span><span>{e(S['hours'])}</span><a href="tel:{e(S['tel'])}">{e(S['tel'])}</a></p>
     <div class="acts"><a href="{e(d['store'])}">스마트스토어에서 보기</a><button type="button" class="back">창고로 돌아가기</button></div>
   </section>
   <div class="bar"><button type="button" id="close">셔터 내리기</button><a href="{e(d['store'])}">루비개러지 스마트스토어</a></div>
   <a class="skip" href="credits.html">출처 안내</a>
 </main>
-<script type="application/json" id="week">{js(d)}</script>
+<script type="application/json" id="week">{js({**d, 'items': [slim(i) for i in d['items']]})}</script>
 <script src="assets/scene.js?v={v}" data-walk="assets/dog-walk.webp" data-sit="assets/dog-sit.webp" data-game="assets/game.js?v={v}"></script>
 </body>
 </html>

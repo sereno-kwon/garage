@@ -1,6 +1,6 @@
 {
   "week": "2026-12-21",
-  "sample": true,
+  "sample": false,
   "store": "https://smartstore.naver.com/rubigarage",
   "shop": {
     "name": "루비워크샵 쇼룸",
@@ -10,10 +10,10 @@
     "url": "https://rubiworkshop.com/showroom"
   },
   "items": [
-    {"id": "bicycle", "name": "자전거", "note": "second | cycle", "channel": "offline", "desc": "누군가 탔지만 아직 한참 더 탈 수 있는 자전거가 놓일 자리입니다.", "price": "", "url": "", "draw": "bicycle", "image": "", "width": 1.9},
-    {"id": "wheels", "name": "휠셋", "note": "off | cycle", "channel": "online", "desc": "새로운 규격에 자리를 내준 휠셋이 놓일 자리입니다.", "price": "", "url": "", "draw": "wheels", "image": "", "width": 1.7},
-    {"id": "drawers", "name": "서비스 파츠", "note": "Hardware Store", "channel": "online", "desc": "볼트와 작은 서비스 파츠가 놓일 자리입니다.", "price": "", "url": "", "draw": "drawers", "image": "", "width": 1.6},
-    {"id": "tires", "name": "타이어", "note": "Hardware Store", "channel": "online", "desc": "한철이 지난 타이어가 놓일 자리입니다.", "price": "", "url": "", "draw": "tires", "image": "", "width": 1.5},
-    {"id": "shoes", "name": "슈즈", "note": "Big & Small", "channel": "online", "desc": "아주 크거나 작은 사이즈로 주인을 기다리는 슈즈가 놓일 자리입니다.", "price": "", "url": "", "draw": "shoes", "image": "", "width": 1.6}
+    {"id": "bicycle", "name": "자전거", "note": "second | cycle", "channel": "offline", "desc": "누군가 탔지만 아직 한참 더 탈 수 있는 자전거입니다. 쇼룸에서 직접 보고 고르실 수 있습니다.", "draw": "bicycle", "image": "", "width": 1.9},
+    {"id": "wheels", "name": "휠셋", "note": "Hardware Store", "channel": "online", "desc": "보이드 휠셋과 벨로시티 림입니다.", "draw": "wheels", "image": "", "width": 1.7, "products": ["8939903423", "8939892707", "8939882910", "8939851456", "6276164367", "12616030374", "12611360977", "12611356363"]},
+    {"id": "drawers", "name": "서비스 파츠", "note": "Hardware Store", "channel": "online", "desc": "폴 컴포넌트 퓨터와 크리스킹 골드 부품입니다.", "draw": "drawers", "image": "", "width": 1.6, "products": ["13828519334", "13826862683", "13826694100", "13828173284", "13826884149", "13826916841", "13829800832", "13829783118", "13828560202", "13829779626", "13828603457", "13828551626"]},
+    {"id": "tires", "name": "타이어", "note": "Hardware Store", "channel": "online", "desc": "르네헐스와 울트라다이나미코 타이어입니다.", "draw": "tires", "image": "", "width": 1.5, "products": ["13751972209", "8783502787", "8783160135", "8782777227", "8782739187"]},
+    {"id": "shoes", "name": "슈즈", "note": "Final Sale", "channel": "online", "desc": "판매를 마무리하는 QUOC 슈즈입니다.", "draw": "shoes", "image": "", "width": 1.6, "products": ["13848831758", "13848720035", "12266330300", "10062074363", "12266320439", "12266316410", "9494551882", "13832952201", "13832950083"]}
   ]
 }

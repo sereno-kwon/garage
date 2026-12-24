@@ -11,7 +11,7 @@ const root = document.documentElement, body = document.body;
 const SELF=document.currentScript, cv = document.getElementById('view'); let g = cv.getContext('2d');
 const door = document.getElementById('door'), card = document.getElementById('card'), closeBtn = document.getElementById('close');
 const dealBtn = document.getElementById('deal');
-const lis = [...document.querySelectorAll('#goods li')];
+const lis = [...document.querySelectorAll('#goods>li')];
 const data = JSON.parse(document.getElementById('week').textContent), items = data.items;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');   // 켜져 있으면 카메라가 다가가는 대신 부드럽게 장면만 바뀐다
 let W=0, H=0, V=0, tall=false, cam={x:0,y:0,z:0,f:1,hy:0};
@@ -154,7 +154,8 @@ function room(){
 }
 /* ---------- 양쪽 랙과 할인 상자 ----------
    랙의 상자를 누르면 통로로 떨어지고, 뚜껑이 열리면서 data/deals.json 의 할인 상품이 나온다 */
-const deals=(data.deals||[]).slice(); deals.forEach(it=>{if(it.image){const im=new Image();im.onload=()=>{it.img=im;kick();};im.src=it.image;}});
+const deals=(data.deals||[]).slice(); // 사진은 셔터를 연 뒤에 불러온다
+const loadDeals=()=>{if(loadDeals.on)return;loadDeals.on=true;deals.forEach(it=>{if(it.image){const im=new Image();im.onload=()=>{it.img=im;kick();};im.src=it.image;}});};
 const CR={kraft:['#f3ead9','#e0d1b7','#fbf6ec','#a4957a','#cdbb9b'],white:['#fbfbfa','#e4e5e2','#ffffff','#96999b','#d3d5d2'],sky:['#82b9cd','#6fadc4','#aad2e0','#33748c','#5c9bb3']}; // sky는 블루 팔레트와 같은 뜻으로, 오프라인 전용 할인 // 통로 쪽, 앞, 위, 선, 안쪽
 let RK=null, crates=[], bins={}, drops=[], aimDrop=null, hotC=null, moving=false, rv=0, opened=false, hintIn=2.2; const queue={};
 const dealsOf=off=>deals.filter(i=>(i.channel==='offline')===off);
@@ -237,6 +238,12 @@ function carton(x,y,z,w,h,dp,k,flap,inner,text,size,ink,alpha,lw){
   const s=S(zf),ga=g.globalAlpha;g.fillStyle=ink;g.textAlign='center';g.textBaseline='alphabetic';g.font=`800 ${h*size*s}px "Pretendard Variable",Pretendard,sans-serif`;g.globalAlpha=ga*alpha;g.fillText(text,X(x,zf),Y(y+h*(.5-size*.36)-(size<.5?h*.13:0),zf));g.globalAlpha=1;
   poly([[l,t,zf],[r,t,zf],[r-i,t+m*sa*.8,zf+m*ca*.8],[l+i,t+m*sa*.8,zf+m*ca*.8]],k[2],C.ink,lw);
 }
+// 상자에서 나오는 상품 사진. 흰 종이에 인화한 사진처럼 테두리를 두른다. 사진이 없으면 매장 안내 문구를 적는다
+function print(it,x,y,z,w){
+  const s=S(z),p=w*s,l=X(x,z)-p/2,t=Y(y,z)-p,m=p*.045; g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=1.35;g.beginPath();g.rect(l,t,p,p);g.fill();g.stroke();
+  if(it.img)g.drawImage(it.img,l+m,t+m,p-2*m,p-2*m);
+  else if(!it.image){g.fillStyle=C.offLine;g.textAlign='center';g.textBaseline='middle';g.font=`800 ${p*.15}px "Pretendard Variable",Pretendard,sans-serif`;['오프라인','전용 할인'].forEach((q,i)=>g.fillText(q,l+p/2,t+p*(.41+i*.19)));}
+}
 function drawDrop(d){
   const c=d.c,k=CR[c.c],q=clamp((d.t-SLIDE)/d.fall),e=smooth(q),lw=1.35; if(d.z-d.d/2<cam.z+.5)return;
   // 크기와 자리: 선반에서의 모양에서 바닥의 모양으로
@@ -250,7 +257,7 @@ function drawDrop(d){
     poly([[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]].map(v=>P3(...v)),k[0],C.ink,lw); poly([[-.1,1,-1],[.1,1,-1],[.1,.5,-1],[-.1,.5,-1]].map(v=>P3(...v)),k[2],k[3],.8);
   }else{
     carton(x,y,z,w,h,dp,k,d.flap,()=>{if(d.pop<=0)return;const t=y+h,p=back(d.pop),it=d.it,pw=(it.width||1.3)*(tall?.9:1)*lerp(.45,1,p),py=lerp(y+.06,t+.16,p);
-      if(it.img){const s=S(z),iw=pw*s,ih=iw*it.img.height/it.img.width;g.drawImage(it.img,X(x,z)-iw/2,Y(py,z)-ih,iw,ih);}else sprite(it.draw,x,py,z,pw);},d.it.rate,.46,c.c==='sky'?C.ink:'#2f7089',clamp(L*4-1),lw);
+      if(it.draw)sprite(it.draw,x,py,z,pw);else print(it,x,py,z,pw);},d.it.rate||'쇼룸',d.it.rate?.46:.4,c.c==='sky'?C.ink:'#2f7089',clamp(L*4-1),lw);
   }
   if(d.puff&&L<.6){const u=L/.6,v=1-(1-u)**3,s=S(z);g.globalAlpha=1-u*u;g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=1;for(const p of d.puff){g.beginPath();g.arc(X(x+Math.cos(p.a)*(w*.55+p.v*v),z),Y(.08+Math.sin(p.a)*.34*v,z),p.r*(.7+v)*s,0,7);g.fill();g.stroke();}g.globalAlpha=1;}
 }
@@ -674,7 +681,7 @@ addEventListener('pointerdown',()=>{keys=false;},true);
 addEventListener('keydown',e=>{if(['Tab','Enter',' '].includes(e.key))keys=true;},true);
 function go(dir,now,where){
   dropBox();
-  peekTo=ajarTo=0; if(dir>0){place=where||'main';closeBtn.textContent=place==='notice'?'밖으로 나가기':'셔터 내리기';} clearTimeout(nudge); pick(-1);
+  peekTo=ajarTo=0; if(dir>0){place=where||'main';if(place==='main')loadDeals();closeBtn.textContent=place==='notice'?'밖으로 나가기':'셔터 내리기';} clearTimeout(nudge); pick(-1);
   if(now){dog.to=[];if(dir>0){[dog.x,dog.z]=home();dog.dir=place==='notice'?-1:1;dog.mode='sit';dog.t=0;}else toBed();
     open=walk=dir>0?1:0;peek=0;near=0;going=null;settle();kick();return;}
   if(dir<0)body.classList.remove('in','board'); else{door.hidden=ndoor.hidden=true;body.classList.remove('shut');}
@@ -687,14 +694,20 @@ function go(dir,now,where){
   kick();
 }
 // i: 팔레트 번호, 떨어진 할인 상자, 닫을 때는 -1
+// 팔레트에 딸린 상품 목록을 설명 칸으로 옮겨 담는다
+const goods=card.querySelector('.goods');
+function fill(li){
+  const has=li?[...li.querySelectorAll('.more .list,.more .asof')]:[]; goods.replaceChildren(...has.map(n=>n.cloneNode(true))); goods.hidden=!has.length; card.classList.toggle('many',!!has.length);
+  const l=goods.querySelector('.list'); if(l){l.scrollTop=l.scrollLeft=0;}
+}
 function pick(i){
   const prev=sel,d=typeof i==='object'?i:null,inside=body.classList.contains('in'),n=items.length; sel=d?n:i;
   if(sel>=0){
     if(d){aimDrop=d;goTo(d.x-d.c.sd*(tall?1.2:1.85),d.z-(tall?.8:.5),d.c.sd);dog.band=false;}else{aimDrop=null;goToItem(i);lastSel=i;}
     const it=d?d.it:items[i],q=x=>card.querySelector(x),off=it.channel==='offline',a=q('.acts a'),p=q('.price'),t=q('.tag');
     q('.n').textContent=it.note||'';q('h2').textContent=it.name;q('.d').textContent=it.desc||'';
-    p.textContent=it.price||'';p.hidden=!it.price;if(d&&it.before){const o=document.createElement('s');o.textContent=it.before;p.prepend(o,' ');}
-    t.textContent=d?it.rate+' 할인'+(off?', 오프라인 전용':''):'오프라인 전용';t.hidden=!d&&!off;q('.shop').hidden=!off;card.classList.toggle('off',off);
+    p.textContent=it.price||'';p.hidden=!it.price;fill(d?null:lis[i]);if(d&&it.before){const o=document.createElement('s');o.textContent=it.before;p.prepend(o,' ');}
+    t.textContent=d?(it.rate?it.rate+' 할인'+(off?', 오프라인 전용':''):'오프라인 전용 할인'):'오프라인 전용';t.hidden=!d&&!off;q('.shop').hidden=!off;card.classList.toggle('off',off);
     a.href=off?data.shop.url:it.url||data.store;a.textContent=off?'매장 안내 보기':'스마트스토어에서 보기';seeCard();}
   else if(prev===n&&tall&&place==='main'&&inside){aimDrop.gone=.001;goTo(...home(),1);} // 휴대폰에서는 자리가 좁아 상자를 다시 선반에 올린다
   else if(prev>=0&&prev<n&&tall&&place==='main'&&inside){const [x,z]=pos[prev],m=Math.abs(x)>.5;goTo(m?0:x+1.75,z-PAL.d/2-(m?.95:.62),x>0?1:-1);} // 이름표 앞을 비켜 준다
@@ -740,7 +753,7 @@ addEventListener('pointerdown',e=>{press={x:e.clientX,y:e.clientY};},true);
 addEventListener('click',e=>{if(press&&e.detail&&open===0&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>14){e.stopPropagation();e.preventDefault();}},true);
 // 강아지를 바로 누르면 짖는다. 앞에 놓인 제품이나 상자가 가리고 있으면 그쪽이 먼저다
 addEventListener('click',e=>{
-  const t=e.target,li=t.closest&&t.closest('#goods li'); if(e.defaultPrevented||!e.detail||quest||!(t===cv||t===door||t===ndoor||t===mystery||li))return;
+  const t=e.target,li=t.closest&&t.closest('#goods>li'); if(e.defaultPrevented||!e.detail||quest||!(t===cv||t===door||t===ndoor||t===mystery||li))return;
   if(!dogHit(e.clientX,e.clientY,e.pointerType&&e.pointerType!=='mouse'?5:0))return;
   if(li){const p=pos[lis.indexOf(li)];if(p&&p[1]-PAL.d/2<dog.z-.05)return;} if(open===1&&place==='main'){const d=dropAt(e.clientX,e.clientY);if(d&&d.z<dog.z)return;}
   e.stopPropagation();e.preventDefault();bark();

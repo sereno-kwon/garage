@@ -33,8 +33,11 @@ with sync_playwright() as p:
         g.click('#door'); ok(f'{name}: 셔터 열림', wait('body.in')); g.wait_for_timeout(900); shot('2-open')
         cut = g.evaluate("[...document.querySelectorAll('#goods b')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.bottom>innerHeight-20}).map(e=>e.textContent)")
         ok(f'{name}: 제목이 잘리지 않음', not cut, ' '.join(cut))
-        g.click('#goods li:first-child button'); g.wait_for_timeout(1600); ok(f'{name}: 제품 설명', 'near' in state()); shot('3-item')
+        g.click('#goods>li:first-child button'); g.wait_for_timeout(1600); ok(f'{name}: 제품 설명', 'near' in state()); shot('3-item')
         g.click('#card .back'); g.wait_for_timeout(1300)
+        g.click('#goods>li:nth-child(2) button'); g.wait_for_timeout(1600)
+        li = g.evaluate("(()=>{const b=document.querySelector('#card .back').getBoundingClientRect(),a=[...document.querySelectorAll('#card .list a')];return [a.length,a.filter(x=>x.querySelector('img').naturalWidth).length,b.bottom<=innerHeight]})()")
+        ok(f'{name}: 상품 목록과 사진', li[0] > 0 and li[1] > 0 and li[2], str(li)); shot('3-list'); g.click('#card .back'); g.wait_for_timeout(1300)
         seen = set()
         for _ in range(3):
             g.evaluate("document.getElementById('deal').click()"); g.wait_for_timeout(3200); seen.add(g.text_content('#card h2')); up = 'near' in state()

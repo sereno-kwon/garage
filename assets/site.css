@@ -23,13 +23,13 @@ a{color:inherit}
 .js #door,.js #ndoor{display:block;position:fixed}
 .js #door[hidden],.js #ndoor[hidden]{display:none}
 html:not(.js) main{max-width:620px;margin:0 auto;padding:48px 20px}
-html:not(.js) #goods li{padding:20px 0;border-top:1px solid var(--line)}
+html:not(.js) #goods>li{padding:20px 0;border-top:1px solid var(--line)}
 html:not(.js) .bar,html:not(.js) #card{display:none}
 
 .js #goods{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
 .js .in #goods{opacity:1;visibility:visible;transition:opacity .6s}
 .js .in.near #goods{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
-.js #goods li{position:absolute;left:0;top:0}
+.js #goods>li{position:absolute;left:0;top:0}
 .js #goods .more{display:none}
 .js #goods button{pointer-events:auto;position:absolute;left:0;top:0;transform:translateX(-50%);display:grid;align-content:end;justify-items:center;text-align:center;white-space:nowrap;line-height:1.35}
 .js #goods b{font-weight:600;font-size:15px;padding:2px 7px;transition:background .2s}
@@ -43,7 +43,7 @@ html:not(.js) .bar,html:not(.js) #card{display:none}
 .js #goods button:focus-visible b{outline:2px solid var(--ink);outline-offset:3px}
 #door,#ndoor{-webkit-tap-highlight-color:transparent}
 /* 휴대폰: 긴 제품명은 두 줄까지 아래로 */
-@media(max-width:600px),(max-height:500px){.js #goods small{display:none}.js #goods button{align-content:start}.js #goods b{font-size:14px;padding-inline:4px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.js #goods li:not(.off) b{text-shadow:0 0 2px #ecece8,0 0 2px #ecece8,0 0 3px #ecece8,0 0 4px #ecece8,0 0 5px #ecece8}}
+@media(max-width:600px),(max-height:500px){.js #goods small{display:none}.js #goods button{align-content:start}.js #goods b{font-size:14px;padding-inline:4px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.js #goods>li:not(.off) b{text-shadow:0 0 2px #ecece8,0 0 2px #ecece8,0 0 3px #ecece8,0 0 4px #ecece8,0 0 5px #ecece8}}
 
 .bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:16px;padding:calc(12px + env(safe-area-inset-top,0px)) 24px 0;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;pointer-events:none}
 .in .bar,.board .bar{opacity:1;visibility:visible;transition:opacity .6s}
@@ -137,6 +137,33 @@ html:not(.js) .sale{max-width:620px;margin:0 auto;padding:0 20px 48px}
 #card .acts a:hover{background:var(--blue)}
 #card .acts button:hover{text-decoration:underline;text-underline-offset:5px}
 @media(max-aspect-ratio:1/1){#card{left:0;right:0;width:auto;top:auto;bottom:0;display:block;padding:20px 24px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-left:0;border-top:1px solid var(--ink)}#card h2{font-size:27px;margin-bottom:8px}#card .tag{margin-bottom:10px}#card .shop{margin-top:12px;padding-top:10px}#card .acts{margin-top:14px}}
+
+/* 팔레트를 누르면 나오는 상품 목록. PC는 세로로, 휴대폰은 옆으로 넘긴다 */
+ul{margin:0;padding:0;list-style:none}
+.list a{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;text-decoration:none}
+.list img{display:block;width:72px;height:72px;object-fit:cover;background:#fff;border:1px solid var(--line)}
+.list span{display:block;min-width:0}
+.list b{display:block;font-size:15px;font-weight:600;line-height:1.4;text-wrap:pretty}
+.list .p{font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+.list strong{color:var(--blue);font-weight:700;margin-right:3px}
+.list s{font-size:13px;color:var(--muted);margin-left:3px;white-space:nowrap}
+.list em{display:block;font-style:normal;font-size:13px;line-height:1.4;color:var(--muted)}
+.asof{font-size:13px;color:var(--muted)}
+#card .goods{display:flex;flex-direction:column;min-height:0;margin-top:18px}
+#card .list{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+#card .list li+li{border-top:1px solid var(--line)}
+#card .list a{padding:12px 8px 12px 0}
+#card .list a:hover b,#card .list a:focus-visible b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#card .list a:focus-visible{outline-offset:-2px}
+#card .asof{margin-top:10px}
+#card.many .acts{margin-top:10px}
+#card.many .acts a{display:none}
+#card.many .d+.price+.goods{margin-top:14px}
+@media(max-aspect-ratio:1/1){#card.many{padding-left:0;padding-right:0}#card.many>:not(.goods){margin-left:24px;margin-right:24px}#card.many h2{margin-bottom:2px}#card .goods{margin-top:12px}
+#card .list{display:grid;grid-auto-flow:column;grid-auto-columns:min(296px,80vw);gap:12px 16px;overflow:auto hidden;border:0;padding:0 24px 2px;scroll-padding:0 24px;scroll-snap-type:x proximity;scrollbar-width:none}#card .list::-webkit-scrollbar{display:none}
+#card .list li{scroll-snap-align:start}#card .list li+li{border-top:0}#card .list a{padding:0;align-items:start}#card .list b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35}#card .asof{margin:10px 24px 0}#card.many .acts{margin-top:2px;margin-bottom:-6px}}
+@media(max-aspect-ratio:1/1) and (min-height:740px){#card .list{grid-template-rows:auto auto}}
+html:not(.js) .list li{padding:10px 0}
 
 /* 공지사항 게시판: 자리는 scene.js가 벽의 게시판에 맞춘다 */
 #notice h2{font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1.1}
