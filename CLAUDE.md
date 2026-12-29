@@ -30,7 +30,7 @@ python3 tools/check.py                 # PC, 휴대폰, 움직임 줄이기 설�
 - 좌표는 미터. x 오른쪽, y 위, z 안쪽, 건물 앞면이 z=0. `X() Y() S()`로 투영하고 먼 것부터 그린다
 - `open`(셔터 0→1), `walk`(카메라 0→1), `near`(제품 앞으로 0→1), `place`(`main` 창고, `notice` 공지사항 방)
 - `tall`은 세로 화면. 배치(`spots`, `RK`), 카메라(`highCam`)가 PC와 다르다
-- 주요 함수: `camAt` 카메라, `facade` 바깥, `room` 안쪽, `pallet` 팔레트, `stock`/`crate`/`openCrate`/`drawDrop` 선반과 할인 상자, `pick` 제품 설명 열고 닫기, `dogStep`/`goTo` 강아지, `sweep` 눈 치우기, `setSky` 계절과 날씨
+- 주요 함수: `camAt` 카메라, `facade` 바깥, `room` 안쪽, `pallet` 팔레트, `stock`/`crate`/`openCrate`/`drawDrop` 선반과 할인 상자, `pick` 제품 설명 열고 닫기, `dogStep`/`goTo` 강아지, `sweep` 눈 치우기, `setSky` 계절과 날씨, `manStep`/`drawMan`/`manTap` 눈사람(겨울과 눈 오는 날)
 - 제품 그림은 `O` 객체. 반폭이 100인 좌표이고 바닥 가운데가 원점
 - `assets/game.js`는 물음표 상자를 누를 때 불러오는 별도 게임. `quest`(run → jump → in → play → out)가 들어가고 나오는 순서, `PARTS`가 길의 조각들
 - 누르는 곳은 캔버스 위의 HTML 버튼이고, 선반 상자만 캔버스에서 직접 판정한다(`crateAt`)
@@ -38,6 +38,7 @@ python3 tools/check.py                 # PC, 휴대폰, 움직임 줄이기 설�
 ## 대표님이 정한 것
 
 - 메인 화면에는 창고 말고 아무것도 두지 않는다
+- 겨울과 눈 오는 날에는 창고 앞에 눈사람이 선다(2026-12-29 반영). 셔터, 강아지, 공지사항 문을 가리지 않게
 - 간판은 검은 "rubi garage" 글자. 파란 배지형 간판은 쓰지 않는다
 - 공지사항 문의 글자는 같은 서체의 "notice", 문 위 왼쪽 정렬
 - 강아지는 릴스 원화 그대로. 셔터가 내려가 있으면 문 옆에서 자고, 열리면 함께 들어가 누른 자리로 간다

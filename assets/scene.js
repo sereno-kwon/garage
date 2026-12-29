@@ -567,12 +567,129 @@ function snowPiles(){
   for(const b of beds)if(b.ground){if(al>0){g.globalAlpha=al;drawBed(b,-.5);g.globalAlpha=1;}}else drawBed(b,0);
   if(al<=0)return; if(!clumps.length)return;g.globalAlpha=al;const s=S(-.2),p=new Path2D();for(const c of clumps){const x=X(c.x,-.2),y=Y(c.y,-.2),q=Math.max(2,c.r*s*1.3);p.moveTo(x+q,y);p.arc(x,y,q,0,Math.PI*2);}lump([p]);g.globalAlpha=1;
 }
+/* ---------- 눈사람 ----------
+   겨울과 눈 오는 날에만 나온다. 눈덩이 두 개가 화면 끝에서 굴러와 눈사람이 되고 사이클링 캡을 쓴다.
+   누르면 폴짝 뛰며 모자를 들썩이고, 이어서 한 번 더 누르면 무너졌다가 새 눈덩이가 굴러와 다시 만들어진다.
+   PC에서는 공지사항 문 오른쪽 벽 앞, 휴대폰에서는 셔터와 제목을 가리지 않게 앞마당에 선다 */
+const BODY=1.25, HEAD=.92, MADE=4.05;                 // 눈덩이 반지름(m), 다 만들어지는 데 걸리는 시간(초)
+const snowman={ph:'off',t:0,lean:0,lv:0,puff:[],again:false,taps:0,tapAt:-1e9,heap:0};
+const manAt=()=>tall?{x:3.6,z:-1,down:6.6,k:1.32}:{x:18.1,z:-1,down:.15,k:1.12};   // down: 땅 선에서 앞마당 쪽으로 내려온 거리(m)
+const manBox=()=>{const m=manAt(),s=S(m.z)*m.k;return{x:X(m.x,m.z),y:Y(0,m.z)+m.down*S(m.z),s};};
+function manSet(ph){snowman.ph=ph;snowman.t=0;kick();}
+function manSky(){if(!snowy()){snowman.ph='off';snowman.puff=[];return;}if(snowman.ph==='off'){snowman.heap=0;snowman.again=false;manSet(calm.matches?'stand':'wait');}}
+const manHit=(px,py,m)=>{if(open>0||going||/off|wait/.test(snowman.ph)||snowman.ph==='make'&&snowman.t<1.2)return false; // 만들어지는 중에 눌러도 셔터가 열리지 않게 한다
+ const b=manBox(),y=(b.y-py)/b.s,x=Math.abs(px-b.x)/b.s-m/b.s;return y>-.15&&y<4.4&&x<(y<2.2?1.32:1.05);};
+function manTap(){
+  const n=snowman,now=performance.now(); if(!/stand|hop/.test(n.ph)||n.ph==='hop'&&n.t<.3)return; n.taps=now-n.tapAt>12000?1:n.taps+1; n.tapAt=now;
+  if(n.taps%2){manSet('hop');}else{manSet('fall');}
+}
+function manPuff(x,n,w){if(calm.matches)return;for(let i=0;i<n;i++){const d=n>1?i/(n-1)*2-1:0;snowman.puff.push({x:x+d*w,d:d||(Math.random()-.5),r:.13+.13*Math.random(),t:-.04*Math.random()});}}
+function manPush(x,y,vx){ // 커서나 손가락이 스치면 기우뚱
+  if(calm.matches||snowman.ph!=='stand')return; const b=manBox(),px=X(x,0),py=Y(y,0); if(manHit(px,py,0)){snowman.lv=clamp(snowman.lv+vx*.05*clamp((b.y-py)/b.s/3),-2.4,2.4);kick();}
+}
+function manStep(dt){
+  const n=snowman; if(n.ph==='off')return false; const a=n.t; n.t+=dt; const hit=k=>a<k&&n.t>=k;
+  if(n.puff.length)n.puff=n.puff.filter(p=>(p.t+=dt)<.6);
+  if(n.ph==='wait'&&n.t>.7)manSet('make');
+  if(n.ph==='make'){
+    if(calm.matches)n.t=MADE;
+    if(n.t<1.7&&Math.floor(a*9)!==Math.floor(n.t*9))manPuff(rollX(n.t)+.5,1,0);
+    if(hit(2.94))manPuff(0,5,1.1); if(n.t>1.3)n.heap=Math.max(0,n.heap-dt*2.6);
+    if(n.t>=MADE){n.heap=0;manSet('stand');}
+  }
+  if(n.ph==='hop'){if(hit(.56))manPuff(0,6,1.3);if(n.t>1.3)manSet('stand');}
+  if(n.ph==='fall'){if(hit(.34))manPuff(0,9,1.7);n.heap=1;n.again=true;if(n.t>(calm.matches?2.2:1.9))manSet(calm.matches?'stand':'make');}
+  if(n.lean||n.lv){n.lv+=(-90*n.lean-5.5*n.lv)*dt;n.lean=clamp(n.lean+n.lv*dt,-.2,.2);if(Math.abs(n.lean)<.002&&Math.abs(n.lv)<.02)n.lean=n.lv=0;}
+  return n.ph!=='stand'||n.puff.length>0||!!n.lean;
+}
+// 눈덩이가 굴러오는 자리. 0이 눈사람 자리이고, 오른쪽 화면 끝에서 들어온다
+const rollFrom=()=>{const b=manBox();return(W-b.x)/b.s+1.2;}, slow3=q=>1-(1-q)**2.2;
+const rollX=t=>rollFrom()*(1-slow3(clamp(t/1.75))), headX=t=>lerp(rollFrom(),BODY+HEAD*.75,slow3(clamp((t-.75)/1.6)));
+const ball=(r,seed)=>{const p=new Path2D();for(let i=0;i<=96;i++){const a=Math.PI*2*i/96,q=r*(1+.02*Math.sin(3*a+seed)+.01*Math.sin(5*a+seed*2.3));p[i?'lineTo':'moveTo'](q*Math.cos(a),q*Math.sin(a));}p.closePath();return p;};
+const BIG=ball(1,.6),SMALL=ball(1,2.4);
+const MP=o=>{for(const k in o)o[k]=new Path2D(o[k]);return o;};
+const MAN=MP({ // 반지름 1인 머리 좌표, y는 아래로. 얼굴은 왼쪽(창고 쪽)을 본다
+  dome:'M-.86 -.47C-.92 -1.02 -.52 -1.36 .02 -1.36C.56 -1.36 .93 -1.04 .88 -.5C.4 -.72 -.42 -.7 -.86 -.47z',
+  band:'M-.36 -1.28C-.2 -1.35 -.06 -1.37 .12 -1.355C.02 -1.14 0 -.88 .03 -.655C-.12 -.655 -.27 -.64 -.4 -.615C-.42 -.86 -.42 -1.1 -.36 -1.28z',
+  brim:'M-.9 -.47C-.5 -.7 -.2 -.7 .02 -.66C-.1 -.46 -.42 -.32 -.8 -.27C-1.06 -.24 -1.26 -.32 -1.24 -.42C-1.22 -.5 -1.06 -.46 -.9 -.47z',
+  nose:'M-.36 -.02C-.7 .02 -1.0 .1 -1.2 .2C-.96 .27 -.62 .28 -.33 .2C-.25 .13 -.27 .02 -.36 -.02z',
+  scarf:'M-.8 .62C-.5 .86 .42 .9 .8 .6C.92 .72 .93 .88 .84 .98C.4 1.24 -.46 1.22 -.86 .98C-.94 .86 -.9 .72 -.8 .62z',
+  tail:'M.3 1.04C.44 1.3 .5 1.62 .48 1.94L.84 1.9C.88 1.56 .8 1.2 .64 .96z',
+  nut:'M0 -.1L.087 -.05V.05L0 .1L-.087 .05V-.05z'});
+function drawMan(){
+  const n=snowman; if(n.ph==='off'||n.ph==='wait')return; const al=clamp((-cam.z-2)/7); if(al<=0)return;
+  const {x,y,s}=manBox(),t=n.t,mk=n.ph==='make',fall=n.ph==='fall',hop=n.ph==='hop'&&!calm.matches,lw=clamp(s/17,1.1,2)/s,sm=calm.matches;
+  const fs=(p,f,k=1)=>{if(f){g.fillStyle=f;g.fill(p);}if(k){g.strokeStyle=C.ink;g.lineWidth=k;g.stroke(p);}};
+  const put=(p,px,py,r,a,sx,sy,f,k=1)=>{g.save();g.translate(px,py);g.scale(sx||1,sy||1);g.rotate(a||0);g.scale(r,r);fs(p,f,k*lw/r);g.restore();};
+  const back=q=>{q=clamp(q)-1;return 1+2.7*q*q*q+1.7*q*q;}; // 살짝 넘쳤다가 돌아온다
+  g.save();g.globalAlpha=al;g.translate(x,y);g.scale(s,s);g.lineJoin=g.lineCap='round';
+  // 발밑 그림자
+  const shade=(px,w)=>{g.fillStyle='#dfe6e8';g.beginPath();g.ellipse(px,.02,w,w*.13,0,0,7);g.fill();};
+  // 무너진 눈 더미
+  const heap=h=>{const w=1.75*Math.sqrt(h),p=new Path2D();shade(0,w*1.1);
+    for(const [c,r] of[[-.8,.36],[-.44,.56],[.02,.74],[.46,.58],[.82,.38]]){p.moveTo(c*w+r*w*.62,-r*h*.55);p.ellipse(c*w,-r*h*.55,r*w*.62,r*h,0,0,Math.PI*2);}
+    g.save();g.beginPath();g.rect(-4,-4,8,4.02);g.clip();fs(p,null,lw*2);fs(p,'#fff',0);g.restore();g.beginPath();g.moveTo(-w*1.0,0);g.lineTo(w*1.03,0);g.strokeStyle=C.ink;g.lineWidth=lw;g.stroke();};
+  const bits=()=>{g.save();g.translate(-1.05,-.62);g.rotate(-.5);fs(MAN.nose,'#e39a5b',lw);g.restore();twig(1.15,-.45,-.75,1);};
+  let hx=0,hy=0,ha=0,hq=1,capY=0,capA=0,face=1,arms=1,capOn=true,jump=0,sq=1,cap=null,bx=0,br=1,ba=0,up=0;
+  if(mk){
+    if(n.heap>.02){heap(n.heap);if(n.heap>.55)bits();}
+    bx=rollX(t);br=lerp(.42,1,slow3(clamp(t/1.7)));ba=bx/(BODY*.8);
+    face=back((t-3.12)/.3);arms=back((t-3.0)/.32);const c=clamp((t-3.3)/.4);capOn=t>3.3;capY=-(1-c*c)*3.2;capA=(1-c)*-.5;
+    if(n.again){capOn=t>=3.7;const q=clamp((t-.55)/.45),k=clamp((t-3.25)/.45);cap=k<1?[lerp(lerp(.12,-2.15,q),0,k),lerp(lerp(-.62,-.3,q*q),-2.98,k)-1.1*4*q*(1-q)-1.5*4*k*(1-k),lerp(lerp(.3,-.28,q),0,k)]:null;}
+    if(t>3.7)hq=1-.12*Math.sin(Math.PI*clamp((t-3.7)/.3));
+  }
+  if(hop){const q=clamp((t-.12)/.44);jump=.95*4*q*(1-q);sq=t<.12?1-.16*(t/.12):t<.56?1.05:1-.16*Math.sin(Math.PI*clamp((t-.56)/.26));const c=clamp((t-.16)/.72);capY=-1.25*4*c*(1-c);capA=.5*Math.sin(Math.PI*c);up=clamp(Math.min(t/.16,(1.1-t)/.25));}
+  else if(n.ph==='hop'){up=1;capY=-.45;}
+  if(fall){
+    const q=clamp((t-.12)/.24),e=q*q,wob=sm||t>.2?0:.09*Math.sin(t*60);
+    if(sm||q>=1)heap(1);
+    else{g.translate(wob,0);shade(0,1.2+e*.7);put(BIG,0,-BODY*.94*(1-e*.55),BODY,0,1+e*.45,1-e*.6,'#fff');put(SMALL,0,-lerp(2.98,1.1,e),HEAD,0,1+e*.3,1-e*.4,'#fff');}
+    const c=sm?1:clamp((t-.12)/.42),b=sm?0:clamp((t-.54)/.24);
+    if(sm||q>=1)bits(); hat(.12,-lerp(2.98,.62,c*c)-.3*4*b*(1-b),lerp(0,.3,c));
+    g.restore();puffs();return;
+  }
+  function hat(px,py,a){g.save();g.translate(px,py);g.rotate(a);g.scale(HEAD*1.04,HEAD*1.04);const k=lw/HEAD;fs(MAN.dome,C.sky,k);g.save();g.clip(MAN.dome);fs(MAN.band,C.blue,0);g.restore();fs(MAN.dome,null,k);fs(MAN.brim,C.wall,k);g.beginPath();g.arc(.04,-1.38,.06,0,7);g.fillStyle=C.ink;g.fill();g.restore();}
+  function twig(px,py,a,k){if(k<=0)return;g.save();g.translate(px,py);g.rotate(a);g.scale(k,k);g.strokeStyle='#5b4734';g.lineWidth=lw*1.9;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(.5,-.08,1.02,.03);g.moveTo(.66,-.03);g.lineTo(.93,-.27);g.moveTo(.78,0);g.lineTo(1.0,.2);g.stroke();g.restore();}
+  function puffs(){if(!n.puff.length)return;g.save();g.translate(x,y);g.scale(s,s);for(const p of n.puff){if(p.t<0)continue;const q=p.t/.6,e=1-(1-q)**3;g.globalAlpha=al*(1-q*q);g.beginPath();g.arc(p.x+p.d*e*.8,-p.r-e*.45,p.r*(.7+e),0,7);g.fillStyle='#fff';g.fill();g.strokeStyle=C.ink;g.lineWidth=lw*.8;g.stroke();}g.restore();g.globalAlpha=1;}
+  // 몸통
+  shade(bx,BODY*br*(1.02-.25*clamp(jump)));
+  g.save();g.translate(bx,-jump);g.rotate(n.lean*.45);g.scale(1/Math.sqrt(sq),sq);
+  const standing=!mk||t>2.94; if(standing){twig(1.0,-1.62,lerp(-.42,-1.05,up),arms);g.save();g.scale(-1,1);twig(1.0,-1.62,lerp(-.3,-.95,up),arms);g.restore();}
+  put(BIG,0,-BODY*.94*br,BODY*br,ba,1,1,'#fff');
+  g.strokeStyle='#b9c9cf';g.lineWidth=lw*.9;
+  if(mk&&t<1.75){g.save();g.translate(0,-BODY*.94*br);g.rotate(ba);g.scale(BODY*br,BODY*br);g.lineWidth=lw/BODY/br;g.beginPath();g.arc(.05,.02,.62,.3,2.3);g.moveTo(-.18,-.34);g.arc(0,-.1,.3,4.1,5.9);g.stroke();g.restore();}
+  else{g.beginPath();g.arc(0,-BODY*.94,BODY*.84,.35,1.25);g.stroke();}
+  if(standing)for(const q of[-.92,-1.42]){g.save();g.translate(-.3,q);g.scale(1.25*Math.max(0,face),1.25*Math.max(0,face));fs(MAN.nut,C.soft,lw*.7);g.beginPath();g.arc(0,0,.035,0,7);g.fillStyle=C.ink;g.fill();g.restore();}
+  g.restore();
+  // 머리
+  if(mk&&t<.75){if(cap)hat(...cap);g.restore();puffs();return;}
+  if(mk&&t<2.94){const q=clamp((t-2.45)/.49);hx=lerp(headX(t),0,q);hy=lerp(HEAD*.96,2.98,q)+1.15*4*q*(1-q);ha=headX(t)/HEAD*(1-q);if(q<.05)shade(hx,HEAD*.95);hq=1;}
+  else{hy=2.98*sq;ha=0;}
+  const hr=mk?lerp(.5,1,slow3(clamp((t-.75)/1.5))):1; if(mk&&t<2.45)hy*=hr;
+  g.save();g.rotate(n.lean*.45);g.translate(hx,-hy-jump);g.rotate(n.lean*1.3);g.scale(1/Math.sqrt(hq),hq);
+  put(SMALL,0,0,HEAD*hr,ha,1,1,'#fff');
+  if(mk&&t<2.94){g.save();g.rotate(ha);g.scale(HEAD*hr,HEAD*hr);g.strokeStyle='#b9c9cf';g.lineWidth=lw/HEAD/hr;g.beginPath();g.arc(0,0,.6,.4,2.1);g.moveTo(-.1,-.4);g.arc(.1,-.14,.32,4.1,5.7);g.stroke();g.restore();}
+  if(standing&&face>0){
+    g.save();g.scale(HEAD,HEAD);const k=lw/HEAD;
+    fs(MAN.tail,C.blue,k);fs(MAN.scarf,C.blue,k);
+    g.save();g.translate(-.3,.1);g.scale(face,face);g.translate(.3,-.1);
+    g.fillStyle=g.strokeStyle=C.ink;
+    if(up>.2){g.lineWidth=k*1.7;for(const e of[-.6,.1]){g.beginPath();g.arc(e,-.12,.1,3.4,6.0);g.stroke();}}else for(const e of[-.6,.1]){g.beginPath();g.ellipse(e,-.16,.072,.095,0,0,7);g.fill();}
+    g.lineWidth=k*1.5;g.beginPath();g.arc(-.2,.2,.32,.5,1.95);g.stroke();
+    g.fillStyle='#f3bcae';g.beginPath();g.ellipse(.34,.12,.13,.08,0,0,7);g.fill();
+    fs(MAN.nose,'#e39a5b',k);g.beginPath();g.moveTo(-.62,.06);g.lineTo(-.64,.13);g.moveTo(-.84,.2);g.lineTo(-.85,.14);g.lineWidth=k*.7;g.stroke();
+    g.restore();g.restore();
+  }
+  if(capOn)hat(0,capY,capA);
+  g.restore();if(cap)hat(...cap);g.restore();puffs();
+}
+
 // 커서나 손가락이 지나간 자리: 겨울에는 눈, 가을에는 낙엽
 let brush=null;
 function brushTo(e){
   if(cam.z>-20||going){brush=null;return;} const s=S(0),x=cam.x+(e.clientX-W/2)/s,y=cam.y-(e.clientY-cam.hy)/s,t=performance.now(),b=brush; brush={x,y,t};
   if(!b||t-b.t>140)return; const dt=(t-b.t)/1000;
-  if(snowy())sweep(b.x,b.y,x,y,dt);
+  if(snowy()){sweep(b.x,b.y,x,y,dt);manPush(x,y,(x-b.x)/Math.max(dt,.012));}
   if(sky.season==='autumn'&&y<2.1){const v=clamp((x-b.x)/Math.max(dt,.012)*.2,-6,6);for(const l of leaves)if(!l.vx&&!l.vy&&Math.hypot(l.x-x,l.y-y)<.75){l.vx=v+(Math.random()-.5)*2;l.vy=1.8+2.6*Math.random();l.va=(Math.random()-.5)*12;kick();}}
 }
 
@@ -601,7 +718,7 @@ function air(){ // 화면 앞을 지나는 것들
   }
   g.globalAlpha=1;
 }
-function setSky(o){Object.assign(sky,o);resetSnow();if(sky.season==='autumn')rake();C.air=sky.weather==='rain'?'#e4e9eb':sky.weather==='snow'?'#e6ecef':C.bg;kick();}
+function setSky(o){Object.assign(sky,o);resetSnow();manSky();if(sky.season==='autumn')rake();C.air=sky.weather==='rain'?'#e4e9eb':sky.weather==='snow'?'#e6ecef':C.bg;kick();}
 const asked=new URLSearchParams(location.search), pick1=(k,l)=>l.includes(asked.get(k))?asked.get(k):'';
 const wx0=pick1('weather',['clear','rain','snow']);
 const readCode=c=>({weather:/snow|sleet/.test(c)?'snow':/rain|thunder/.test(c)?'rain':'clear',power:/^light/.test(c)?.55:/^heavy/.test(c)?1.6:1});
@@ -636,7 +753,7 @@ function scene(){
   if(outside){
     facade(); shutter();
     const y=Y(0,0); g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.strokeStyle=C.ink; g.lineWidth=1.25; g.stroke();
-    snowPiles(); if(sky.season==='autumn')drawLeaves(); umbrella(); if(dog.z<=0)drawDog(); air();
+    snowPiles(); if(sky.season==='autumn')drawLeaves(); umbrella(); if(dog.z<=0)drawDog(); drawMan(); air();
   }
   // HTML 위치 맞춤
   if(!door.hidden){const s=S(0);Object.assign(door.style,{left:X(-D.w/2,0)+'px',top:Y(D.h,0)+'px',width:D.w*s+'px',height:D.h*s+'px'});
@@ -669,7 +786,7 @@ function tick(t){
     busy=true; if(!going)settle();}
   peek=ease(peek,peekTo,7); ajar=ease(ajar,ajarTo,8); mx=ease(mx,mxTo,4); near=calm.matches?(sel>=0?1:0):ease(near,sel>=0?1:0,5.5);
   if(fade&&(fade.t+=dt)>.45)fade=null; if(fade)busy=true;
-  fxT+=dt*(calm.matches?.5:1); if(crateStep(dt))busy=true; if(questStep(dt))busy=true; if(snowStep(dt))busy=true; if(leafStep(dt)||(drifting()&&walk<.6))busy=true;
+  fxT+=dt*(calm.matches?.5:1); if(crateStep(dt))busy=true; if(questStep(dt))busy=true; if(snowStep(dt))busy=true; if(manStep(dt))busy=true; if(leafStep(dt)||(drifting()&&walk<.6))busy=true;
   let live=false;
   {const a=dogKey();dogStep(dt);const b=dogKey();live=true;if(dog.mode==='walk'||dog.mode==='leap'||dog.mode==='wake'||a!==b||Math.abs(dog.flip)<1||dog.mark||dog.bark||dog.puff.length)busy=true;}
   if(busy||dirty)draw(); dirty=busy; raf=0; if(busy||live)raf=requestAnimationFrame(tick);
@@ -750,7 +867,7 @@ lis.forEach((li,i)=>{const b=li.firstElementChild;b.addEventListener('click',()=
   for(const n of['pointerenter','focus'])b.addEventListener(n,()=>{hot=i;kick();});for(const n of['pointerleave','blur'])b.addEventListener(n,()=>{if(hot===i)hot=-1;kick();});});
 addEventListener('keydown',e=>{if(e.key!=='Escape'||quest)return;if(sel>=0)pick(-1);else if(open===1)closeBtn.click();});
 addEventListener('pointermove',brushTo);
-cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||quest)return;const c=open===1&&!going&&place==='main'&&near<.02&&!drops.some(d=>d.t<d.land)?crateAt(e.clientX,e.clientY):null,p=c||(open===1&&(near<.02&&dropAt(e.clientX,e.clientY)||dogHit(e.clientX,e.clientY,0)));cv.style.cursor=p?'pointer':'';if(c!==hotC){hotC=c;rv++;kick();}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||quest)return;const c=open===1&&!going&&place==='main'&&near<.02&&!drops.some(d=>d.t<d.land)?crateAt(e.clientX,e.clientY):null,p=c||(open===1&&(near<.02&&dropAt(e.clientX,e.clientY)||dogHit(e.clientX,e.clientY,0)));cv.style.cursor=p||manHit(e.clientX,e.clientY,0)?'pointer':'';if(c!==hotC){hotC=c;rv++;kick();}});
 cv.addEventListener('pointerleave',()=>{if(hotC){hotC=null;rv++;kick();}});
 // 키보드와 화면 낭독기: 아무 상자나 하나 연다
 dealBtn.addEventListener('click',()=>{const v=crates.filter(c=>{const x=X(c.sd*RK.x,nz(c.z0));return !c.out&&x>0&&x<W&&c.z0>cam.z+4;});if(v.length&&!quest)openCrate(v[Math.floor(Math.random()*v.length)]);});
@@ -759,6 +876,8 @@ addEventListener('pointerup',()=>{brush=null;});
 let press=null;
 addEventListener('pointerdown',e=>{press={x:e.clientX,y:e.clientY};},true);
 addEventListener('click',e=>{if(press&&e.detail&&open===0&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>14){e.stopPropagation();e.preventDefault();}},true);
+// 눈사람을 누르면 셔터 대신 눈사람이 움직인다
+addEventListener('click',e=>{const t=e.target;if(e.defaultPrevented||!e.detail||quest||!(t===cv||t===door||t===ndoor)||!manHit(e.clientX,e.clientY,e.pointerType&&e.pointerType!=='mouse'?8:0))return;e.stopPropagation();e.preventDefault();manTap();},true);
 // 강아지를 바로 누르면 짖는다. 앞에 놓인 제품이나 상자가 가리고 있으면 그쪽이 먼저다
 addEventListener('click',e=>{
   const t=e.target,li=t.closest&&t.closest('#goods>li'); if(e.defaultPrevented||!e.detail||quest||!(t===cv||t===door||t===ndoor||t===mystery||li))return;
